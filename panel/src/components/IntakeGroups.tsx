@@ -101,7 +101,7 @@ export function IntakeGroups({ companyId, batchId, projects, onChanged, kinds, t
         <div className={styles.body}>
           <Notice message={list.error ?? error} />
           {list.data && groups.length === 0 && <EmptyState title={empty} />}
-          {groups.map((g) => <GroupCard key={`${g.kind}-${g.confidence}-${g.projectId}`} group={g} label={groupLabel(g, projects, t)} projects={projects} run={run} ids={{ company: companyId, batch: batchId }} />)}
+          {groups.map((g) => <GroupCard key={`${g.kind}-${g.confidence}-${g.projectId}-${g.oneByOne}`} group={g} label={groupLabel(g, projects, t)} projects={projects} run={run} ids={{ company: companyId, batch: batchId }} />)}
         </div>
       </Section>
       {children}
