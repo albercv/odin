@@ -106,9 +106,11 @@ def _base_item(document, communities, projects, seed):
     pages = document.pages
     if fmt == MIXED_PDF:
         pages = [(text, number == len(pages)) for number, text in enumerate(pages, 1)]
-    clue = "cabecera" if document.project in communities else "ninguna"  # «Procedimientos generales» no se nombra
+    # «Procedimientos generales» no se nombra, y una foto no tiene texto
+    clue = "cabecera" if document.project in communities and fmt != PHOTO else "ninguna"
     return Item(f"{where}/{stem}.{EXTENSION[fmt]}", fmt, document.title, community, "archivo-ficticio",
-                [] if fmt == PHOTO else pages, relations=[{"origen": document.path}], clue=clue)
+                [] if fmt == PHOTO else pages, relations=[{"origen": document.path}], clue=clue,
+                community_in_text=clue == "cabecera")
 
 
 def base_items(documents, communities, projects, seed):
@@ -261,7 +263,7 @@ def filler_items(communities, count, seed, messy=False):
 def photo_items(communities, count, seed):
     rng = random.Random(seed + 2)
     return [Item(f"{S.folder(c, 'Fotos')}/IMG_{2000 + n}.jpg", PHOTO, "Foto de una incidencia", c.name, "corto",
-                 expected="Foto sin texto: queda con una página sin texto.")
+                 expected="Foto sin texto: queda con una página sin texto.", community_in_text=False, clue="ninguna")
             for n, c in enumerate(rng.choices(list(communities.values()), k=count))]
 
 
