@@ -1,0 +1,71 @@
+"""El montaje de la carpeta pequeña: determinista, sin rutas repetidas, con todos los casos y formatos pedidos, y con
+una verdad coherente (cada fuente de una pregunta existe y cada aguja cae dentro de su documento)."""
+import subprocess
+import sys
+import tempfile
+import unittest
+from collections import Counter
+from pathlib import Path
+
+import assemble
+import truth
+from model import DOCX, MIXED_PDF, SCANNED_PDF, TEXT_PDF, XLSX
+
+HERE = Path(__file__).resolve().parent
+ARCHIVE = HERE.parent / "archivo-ficticio"
+
+
+def archive_folder():
+    if not (ARCHIVE / "datos" / "manifiesto.json").exists():
+        subprocess.run([sys.executable, str(ARCHIVE / "generar" / "generar.py")], check=True, capture_output=True)
+    return ARCHIVE / "datos"
+
+
+class TestSmallArchive(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.archive = assemble.build_archive(archive_folder(), Path("/no/existe"), "pequena", 31)
+
+    def test_is_deterministic(self):
+        again = assemble.build_archive(archive_folder(), Path("/no/existe"), "pequena", 31)
+        self.assertEqual([(i.path, i.fmt, i.pages) for i in self.archive.items],
+                         [(i.path, i.fmt, i.pages) for i in again.items])
+
+    def test_paths_are_unique(self):
+        repeated = [p for p, n in Counter(i.path.lower() for i in self.archive.items).items() if n > 1]
+        self.assertEqual([], repeated)
+
+    def test_has_long_very_long_and_client_formats(self):
+        sizes = Counter(i.size_class for i in self.archive.items)
+        formats = {i.real_format for i in self.archive.items}
+        self.assertEqual((10, 4), (sizes["largo"], sizes["muy largo"]))
+        self.assertTrue({TEXT_PDF, DOCX, XLSX, SCANNED_PDF, MIXED_PDF, "imagen", "foto", "txt", "eml"} <= formats)
+
+    def test_every_seeded_case_kind_is_there(self):
+        kinds = {c.kind for c in self.archive.cases}
+        for kind in ("versión que sustituye", "suplemento que modifica", "factura rectificada", "contradicción",
+                     "copia exacta", "casi igual (reimpresión)", "no dice de qué comunidad es",
+                     "escaneo de un original digital", "de toda la empresa", "no se puede subir"):
+            self.assertIn(kind, kinds)
+
+    def test_question_sources_exist_and_needles_fit(self):
+        items = {i.path: i for i in self.archive.items}
+        for question in self.archive.questions:
+            for path, page in question.sources:
+                self.assertIn(path, items, question.text)
+                self.assertLessEqual(page, items[path].expected_odin_pages, question.text)
+        for item in items.values():
+            for needle in item.needles:
+                self.assertTrue(1 <= needle.page <= item.expected_odin_pages, item.path)
+
+    def test_truth_files_are_written(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            numbers = truth.write_truth(self.archive, Path(tmp), "pequena", 31)
+            names = {p.name for p in Path(tmp).iterdir()}
+        self.assertEqual({"verdad.json", "verdad.md", "preguntas.md", "comunidades.txt"}, names)
+        self.assertEqual(len(self.archive.items), numbers["ficheros"])
+        self.assertGreater(numbers["tramos_de_etiquetado"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

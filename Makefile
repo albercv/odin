@@ -24,6 +24,7 @@ check-panel:
 check-instalacion: archivo-ficticio
 	python3 -m unittest discover -s deploy/instalacion -p 'test_*.py'
 	python3 -m unittest discover -s datos-prueba/archivo-ficticio -p 'test_*.py'
+	python3 -m unittest discover -s datos-prueba/prueba-cliente -p 'test_*.py'
 
 # Genera el archivo ficticio (determinista, 1 s) si no existe. Lo usan check-api y el despliegue de datos de prueba.
 archivo-ficticio:

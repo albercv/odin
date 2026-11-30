@@ -127,6 +127,13 @@ ROOT_RELS = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
 
+ZIP_DATE = (2026, 1, 1, 0, 0, 0)  # fecha fija dentro del zip: el mismo contenido da los mismos bytes
+
+
+def _zip_write(archive, name, data):
+    archive.writestr(zipfile.ZipInfo(name, ZIP_DATE), data, compress_type=zipfile.ZIP_DEFLATED)
+
+
 def _docx_paragraphs(page_text):
     return "".join(f'<w:p><w:r><w:t xml:space="preserve">{escape(line)}</w:t></w:r></w:p>'
                    for line in page_text.split("\n"))
@@ -138,11 +145,11 @@ def write_docx(pages, path, title):
     body = page_break.join(_docx_paragraphs(p) for p in pages) + _docx_paragraphs("\n" + FICTITIOUS_FOOTER)
     document = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="{W_NS}">'
                 f'<w:body>{body}<w:sectPr/></w:body></w:document>')
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("[Content_Types].xml", DOCX_TYPES)
-        z.writestr("_rels/.rels", ROOT_RELS % "word/document.xml")
-        z.writestr("word/document.xml", document)
-        z.writestr("docProps/core.xml", _core_properties(title))
+    with zipfile.ZipFile(path, "w") as z:
+        _zip_write(z, "[Content_Types].xml", DOCX_TYPES)
+        _zip_write(z, "_rels/.rels", ROOT_RELS % "word/document.xml")
+        _zip_write(z, "word/document.xml", document)
+        _zip_write(z, "docProps/core.xml", _core_properties(title))
 
 
 def _core_properties(title):
@@ -229,15 +236,15 @@ def write_xlsx(sheets, path):
     """`sheets`: lista de (nombre, filas). Se añade al final una hoja «Aviso» que dice que los datos son ficticios."""
     sheets = list(sheets) + [("Aviso", [[FICTITIOUS_FOOTER]])]
     strings = _SharedStrings()
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("[Content_Types].xml", XLSX_TYPES % "".join(SHEET_TYPE % i for i in range(1, len(sheets) + 1)))
-        z.writestr("_rels/.rels", ROOT_RELS % "xl/workbook.xml")
-        z.writestr("xl/workbook.xml", _workbook_xml([name for name, _ in sheets]))
-        z.writestr("xl/_rels/workbook.xml.rels", _workbook_rels(len(sheets)))
-        z.writestr("xl/styles.xml", STYLES)
+    with zipfile.ZipFile(path, "w") as z:
+        _zip_write(z, "[Content_Types].xml", XLSX_TYPES % "".join(SHEET_TYPE % i for i in range(1, len(sheets) + 1)))
+        _zip_write(z, "_rels/.rels", ROOT_RELS % "xl/workbook.xml")
+        _zip_write(z, "xl/workbook.xml", _workbook_xml([name for name, _ in sheets]))
+        _zip_write(z, "xl/_rels/workbook.xml.rels", _workbook_rels(len(sheets)))
+        _zip_write(z, "xl/styles.xml", STYLES)
         for i, (_, rows) in enumerate(sheets, 1):
-            z.writestr(f"xl/worksheets/sheet{i}.xml", _sheet_xml(rows, strings))
-        z.writestr("xl/sharedStrings.xml", strings.xml())
+            _zip_write(z, f"xl/worksheets/sheet{i}.xml", _sheet_xml(rows, strings))
+        _zip_write(z, "xl/sharedStrings.xml", strings.xml())
 
 
 OLE2_SIGNATURE = bytes.fromhex("D0CF11E0A1B11AE1")
@@ -251,8 +258,8 @@ def write_unsupported(kind, path, title):
         return
     first = ("mimetype", "application/vnd.oasis.opendocument.text") if kind == "odt" else None
     part = "content.xml" if kind == "odt" else "ppt/presentation.xml"
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(path, "w") as z:
         if first:
-            z.writestr(zipfile.ZipInfo(first[0]), first[1])
-        z.writestr(part, f'<?xml version="1.0" encoding="UTF-8"?><doc><title>{escape(title)}</title>'
+            z.writestr(zipfile.ZipInfo(first[0], ZIP_DATE), first[1])
+        _zip_write(z, part, f'<?xml version="1.0" encoding="UTF-8"?><doc><title>{escape(title)}</title>'
                          f'<note>{escape(FICTITIOUS_FOOTER)}</note></doc>')
