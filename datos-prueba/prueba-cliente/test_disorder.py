@@ -5,6 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 import assemble
+import disorder
 from test_assemble import archive_folder
 
 NOWHERE = Path("/no/existe")
@@ -55,7 +56,12 @@ class TestMessyArchive(unittest.TestCase):
             truth.write_truth(self.messy, Path(tmp), "pequena", 31)
             summary = (Path(tmp) / "verdad.md").read_text(encoding="utf-8")
         self.assertIn("## Organización (variante desordenada)", summary)
-        self.assertIn("alta, por la carpeta (equivocada)", summary)
+        self.assertIn("baja, solo por la carpeta (equivocada)", summary)
+
+    def test_a_folder_alone_never_gives_a_high_proposal(self):
+        proposals = Counter(disorder.expected_proposal(i) for i in self.messy.items)
+        self.assertFalse([p for p in proposals if p.startswith("alta") and "texto" not in p], proposals)
+        self.assertTrue([p for p in proposals if p.startswith("baja, solo por la carpeta")], proposals)
 
     def test_some_texts_do_not_name_their_community(self):
         clues = Counter(i.clue for i in self.messy.items)

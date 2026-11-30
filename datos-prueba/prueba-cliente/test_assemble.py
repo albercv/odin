@@ -11,7 +11,7 @@ from pathlib import Path
 
 import assemble
 import truth
-from model import DOCX, MIXED_PDF, SCANNED_PDF, TEXT_PDF, XLSX
+from model import DOCX, MIXED_PDF, PHOTO, SCANNED_PDF, TEXT_PDF, XLSX
 
 HERE = Path(__file__).resolve().parent
 ARCHIVE = HERE.parent / "archivo-ficticio"
@@ -73,6 +73,11 @@ class TestSmallArchive(unittest.TestCase):
         formats = {i.real_format for i in self.archive.items}
         self.assertEqual((10, 4), (sizes["largo"], sizes["muy largo"]))
         self.assertTrue({TEXT_PDF, DOCX, XLSX, SCANNED_PDF, MIXED_PDF, "imagen", "foto", "txt", "eml"} <= formats)
+
+    def test_a_photo_has_no_text_so_it_names_no_community(self):
+        photos = [i for i in self.archive.items if i.fmt == PHOTO]
+        self.assertTrue(photos)
+        self.assertEqual({("ninguna", False)}, {(i.clue, i.community_in_text) for i in photos})
 
     def test_sizes_stay_inside_their_ranges(self):
         for item in self.archive.items:

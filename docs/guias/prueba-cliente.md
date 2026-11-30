@@ -229,9 +229,19 @@ La carpeta de arriba está ordenada: cada documento en la carpeta de su comunida
 | **Total** | **2.142 (83 %)** | **193** | **203** | **35** |
 
 - **El riesgo es la carpeta equivocada.** Un documento en la carpeta de otra comunidad cuyo texto no nombra la suya recibe una propuesta **alta y equivocada** por la carpeta: 35 con texto, y 44 escaneos más si se cuenta solo la carpeta, antes del OCR. Si se confirma el grupo sin mirarlo, ese documento lo verían los de otra comunidad.
+- **Con D-129 (encargo 32, rama `feature/propuesta-por-carpeta`, aún no en `develop`):** la carpeta sola da una propuesta baja, y esos documentos se confirman uno a uno: ningún «Confirmar grupo» los incluye y la API rechaza confirmarlos en bloque. Medido igual, con las reglas de esa rama:
+
+  | Variante desordenada | Antes (`ad74b1a7`) | Con D-129 |
+  |---|---|---|
+  | Altas equivocadas por la carpeta, documentos con texto | 35 | 0 |
+  | Altas equivocadas por la carpeta, escaneos después del OCR | 12 | 0 |
+  | Bien colocados que pasan de alta a baja | — | 153 con texto y 64 escaneos |
+  | Documentos para confirmar uno a uno | — | 264 |
+
+  Los 153 con texto son 58 hojas de cálculo, 46 documentos de Mirador que no nombran la comunidad y 49 cortos con solo el CIF, el presidente o nada; los escaneos son sobre todo fotos. En la ordenada no hay altas equivocadas; pasan a baja 270 bien colocados: 189 con texto (hojas de cálculo y Mirador) y 81 escaneos. Los escaneos se cuentan con el texto con el que se generaron: es lo que leería un OCR sin errores, no una lectura real.
 - Lo que no dice su comunidad y está suelto se queda sin propuesta: lo decide el modelo local, que aquí no se ha medido, o tú, en «Sin ubicar».
 - **Cómo probarla:** en una instancia limpia. Después de la ordenada, `odin-prueba down -v` y repite los pasos 2 a 7 con `~/OdinPruebaCliente/datos-desordenados/Archivo Administraciones Ribera`. No la cargues encima de la ordenada en la misma empresa: son los mismos ficheros y la subida los daría por repetidos.
-- Fíjate en cuántos quedan en «Sin ubicar», cuántas propuestas bajas tienes que decidir y si alguna propuesta alta está equivocada. `verdad/verdad.json` dice, por documento, dónde está (`ubicacion`), cómo nombra su comunidad (`pista_de_comunidad`) y qué debería proponer Odín (`propuesta_de_proyecto_esperada`, aproximada por la pista).
+- Fíjate en cuántos quedan en «Sin ubicar», cuántas propuestas bajas tienes que decidir y si alguna propuesta alta está equivocada. `verdad/verdad.json` dice, por documento, dónde está (`ubicacion`), cómo nombra su comunidad (`pista_de_comunidad`) y qué debería proponer Odín (`propuesta_de_proyecto_esperada`, aproximada por la pista). Esa propuesta ya sigue D-129: con `ad74b1a7`, lo que dice «baja, solo por la carpeta» sale con confianza alta.
 
 ## Cuánto tarda
 
