@@ -64,15 +64,18 @@ function GroupCard({ group, label, projects, run, ids }: GroupProps) {
     if (await confirm({ message, confirmLabel: 'Confirmar' })) run(() => confirmInParts(ids, group.proposals.map((p) => p.id)));
   };
   const decide = (id: string, d: Decision) => run(() => intake.decide(ids.company, ids.batch, id, d));
+  // D-129: what only the folder places is confirmed one by one; the API refuses it in a group too
+  const folderOnly = group.oneByOne ? ' · solo por la carpeta' : '';
   return (
     <div className={styles.group}>
       <div className={styles.groupHead}>
-        <h3>{`${label} · confianza ${group.confidence === 'HIGH' ? 'alta' : 'baja'} · ${noun(count, 'documento', 'documentos')}`}</h3>
+        <h3>{`${label} · confianza ${group.confidence === 'HIGH' ? 'alta' : 'baja'}${folderOnly} · ${noun(count, 'documento', 'documentos')}`}</h3>
         <div className={styles.tools}>
           <Button aria-expanded={open} aria-label={`Ver documentos de ${label}`} onClick={() => setOpen(!open)}>{open ? 'Ocultar' : 'Ver documentos'}</Button>
-          <Button variant="primary" aria-label={`Confirmar grupo ${label}`} disabled={unknownProject} onClick={confirmGroup}>Confirmar grupo</Button>
+          {!group.oneByOne && <Button variant="primary" aria-label={`Confirmar grupo ${label}`} disabled={unknownProject} onClick={confirmGroup}>Confirmar grupo</Button>}
         </div>
       </div>
+      {group.oneByOne && <p className={styles.reason}>{`La carpeta es la única pista: el texto no nombra ${t.agree('ningún', 'ninguna')} ${t.one}. Abre cada original y confírmalo en su fila.`}</p>}
       {open && (
         <ul className={styles.items}>
           {group.proposals.map((p) => <IntakeProposalRow key={p.id} kind={group.kind} item={p} projectKind={group.kind === 'PROJECT' || group.kind === 'COMPANY_WIDE'} projects={projects} decide={decide} original={intakeOriginalUrl(ids.company, ids.batch, p.documentId)} />)}

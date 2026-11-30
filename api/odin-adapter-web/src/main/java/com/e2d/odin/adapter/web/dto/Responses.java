@@ -745,12 +745,13 @@ public final class Responses {
     }
 
     @Schema(description = "kind: PROJECT, COMPANY_WIDE, CASE_MARK, CASE_LINK, SAME_AS_SCAN o SUPERSEDES. confidence: HIGH "
-            + "o LOW. projectId: el proyecto propuesto, si la clase lo tiene.")
-    public record IntakeProposalGroup(String kind, String confidence, @Nullable UUID projectId,
+            + "o LOW. projectId: el proyecto propuesto, si la clase lo tiene. oneByOne: el grupo de lo que ubica solo la "
+            + "carpeta; no se confirma en bloque (400), sino cada propuesta con decide (D-129).")
+    public record IntakeProposalGroup(String kind, String confidence, @Nullable UUID projectId, boolean oneByOne,
             List<IntakeProposalItem> proposals) {
         static IntakeProposalGroup from(com.e2d.odin.application.intake.IntakeProposalGroup g) {
             return new IntakeProposalGroup(g.kind().name(), g.confidence().name(),
-                    g.projectId().map(ProjectId::value).orElse(null),
+                    g.projectId().map(ProjectId::value).orElse(null), g.oneByOne(),
                     g.items().stream().map(IntakeProposalItem::from).toList());
         }
     }

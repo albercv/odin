@@ -187,12 +187,18 @@ class IntakeControllerTest extends WebTestSupport {
 
     private com.e2d.odin.domain.intake.IntakeProposal proposal(com.e2d.odin.domain.document.Document d,
             com.e2d.odin.domain.shared.ProjectId project) {
+        return proposal(d, project, com.e2d.odin.domain.intake.ProposalConfidence.HIGH,
+                com.e2d.odin.domain.intake.ProposalSource.RULES);
+    }
+
+    private com.e2d.odin.domain.intake.IntakeProposal proposal(com.e2d.odin.domain.document.Document d,
+            com.e2d.odin.domain.shared.ProjectId project, com.e2d.odin.domain.intake.ProposalConfidence confidence,
+            com.e2d.odin.domain.intake.ProposalSource source) {
         var p = new com.e2d.odin.domain.intake.IntakeProposal(java.util.UUID.randomUUID(), company,
                 new com.e2d.odin.domain.intake.IntakeBatchId(java.util.UUID.fromString(
                         batch.substring(batch.lastIndexOf('/') + 1))), d.id(),
                 com.e2d.odin.domain.intake.ProposalKind.PROJECT, Optional.of(project), Optional.empty(),
-                Optional.empty(), com.e2d.odin.domain.intake.ProposalConfidence.HIGH,
-                com.e2d.odin.domain.intake.ProposalSource.RULES, "Calle Olmo 24",
+                Optional.empty(), confidence, source, "Calle Olmo 24",
                 com.e2d.odin.domain.intake.DecisionState.PROPOSED, Optional.empty(), Optional.empty());
         w.intake.save(p);
         return p;
@@ -266,6 +272,28 @@ class IntakeControllerTest extends WebTestSupport {
         org.assertj.core.api.Assertions.assertThat(w.docs.get(first.id()).orElseThrow().projectId()).contains(olmo);
         postJson(batch + "/proposals/confirm", body).andExpect(status().isConflict());
         postJson(batch + "/proposals/confirm", "{\"proposalIds\":[]}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void whatOnlyTheFolderPlacesIsListedApartAndRefusedInBulkButConfirmedOnItsOwn() throws Exception {
+        olmo = com.e2d.odin.application.fake.Fixtures.project(w.orgs, company);
+        var byText = proposal(uploaded("uno"), olmo, com.e2d.odin.domain.intake.ProposalConfidence.LOW,
+                com.e2d.odin.domain.intake.ProposalSource.RULES);
+        var byFolder = proposal(uploaded("dos"), olmo, com.e2d.odin.domain.intake.ProposalConfidence.LOW,
+                com.e2d.odin.domain.intake.ProposalSource.FOLDER);
+        inReview();
+
+        mvc.perform(get(batch + "/proposals").cookie(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.groups", hasSize(2)))
+                .andExpect(jsonPath("$.groups[0].oneByOne").value(false))
+                .andExpect(jsonPath("$.groups[0].proposals[0].id").value(byText.id().toString()))
+                .andExpect(jsonPath("$.groups[1].oneByOne").value(true))
+                .andExpect(jsonPath("$.groups[1].proposals[0].id").value(byFolder.id().toString()));
+        postJson(batch + "/proposals/confirm", "{\"proposalIds\":[\"" + byText.id() + "\",\"" + byFolder.id() + "\"]}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("uno a uno")));
+        postJson(batch + "/proposals/" + byFolder.id() + "/decide", "{\"decision\":\"CONFIRM\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.state").value("CONFIRMED"));
     }
 
     @Test
