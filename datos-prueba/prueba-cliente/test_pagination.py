@@ -18,8 +18,8 @@ class TestPaginator(unittest.TestCase):
     def test_reaches_target_pages(self):
         pages = fill(self.make(30), blocks())
         self.assertIn(len(pages), (30, 31))
-        self.assertTrue(pages[0].startswith("LIBRO DE PRUEBA · Página 1"))
-        self.assertIn("LIBRO DE PRUEBA · Página 17", pages[16])
+        self.assertTrue(pages[0].startswith("LIBRO DE PRUEBA\nComunidad de Propietarios Calle Pino 26\nPágina 1\n"))
+        self.assertIn("\nPágina 17\n", pages[16])
 
     def test_blocks_are_not_split(self):
         for page in fill(self.make(12), blocks()):

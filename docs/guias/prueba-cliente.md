@@ -8,7 +8,7 @@ Para el propietario. Instalas Odín desde cero en una instancia aparte, como lo 
 
 Tu instalación (pila `odin`, puertos 8080, 8088 y 8090, entrada `odin` de Claude Desktop) tiene una prueba a medias. Esta guía no la toca, siempre que sigas tres reglas:
 
-1. **Nunca lances `make up` ni `make down` en la copia de la prueba.** El `compose.yaml` se llama `odin` por dentro y esas dos órdenes no le cambian el nombre: se engancharían a tu pila y a sus volúmenes. Usa siempre la orden `odin-prueba` que se define en el paso 2.
+1. **Nunca lances `make up` ni `make down` en la copia de la prueba.** El `compose.yaml` se llama `odin` por dentro y esas dos órdenes no le cambian el nombre: se engancharían a tu pila y a sus volúmenes. Comprobado el 2026-11-30 con `docker compose config`, que no arranca nada: sin `-p` ni `COMPOSE_PROJECT_NAME`, el nombre sale `odin`. Usa siempre la orden `odin-prueba` que se define en el paso 2.
 2. **Puertos 18080, 18088 y 18090.** Estaban libres el 2026-11-30. Las órdenes de la instalación (`primera-carga`, `datos-prueba-*`) se niegan si una pila que no es `odin` apunta a los tuyos (D-099).
 3. **Claude Desktop:** la prueba usa una entrada nueva, `odin-prueba`. No lances `make mcp-claude-desktop`: reescribe la entrada `odin`.
 
@@ -27,7 +27,7 @@ Un cliente instalaría `main`. Hoy `main` va por detrás de `develop`: para prob
 ## Requisitos en el Mac
 
 - Docker Desktop en marcha. Las imágenes y los volúmenes de la prueba ocupan varios GB dentro de la máquina virtual de Docker: el 2026-11-30 Docker tenía 13 GB recuperables (`docker system df`).
-- **Disco del Mac:** el 2026-11-30 quedaban unos 11 GB libres (99 % usado). Los datos ocupan unos 400 MB y Odín guarda otra copia de los originales en su volumen. Haz sitio antes; no hay medida de cuánto ocupa la base con estos datos.
+- **Disco del Mac:** el 2026-11-30 quedaban unos 11 GB libres (99 % usado). Los datos ocupan unos 390 MB y Odín guarda otra copia de los originales en su volumen. Haz sitio antes; no hay medida de cuánto ocupa la base con estos datos.
 - Node 24 (el MCP de Claude Desktop) y el `python3` del equipo con Pillow (el generador). Los dos estaban el 2026-11-30.
 
 ## Paso 1. Generar el archivo de la empresa
@@ -67,7 +67,7 @@ Para ensayar antes con unos 180 ficheros: `--tamano pequena --destino ~/OdinPrue
 - **Tamaños:** 2.550 cortos, 300 largos (de 30 a 99 páginas, el 10 %) y 150 muy largos (de 152 a 492 páginas, el 5 %). Los muy largos son dossieres de cuentas con sus facturas, proyectos de obra con mediciones, libros diarios y registros de avisos; los largos, además, libros de actas, informes de evaluación del edificio, contratos con partes de visita y expedientes de deuda. Entre los largos hay 62 en Word y 44 hojas de cálculo.
 - **De dónde sale:** 1.334 del archivo ficticio (en formatos de cliente), 270 de Mirador (tal cual), 450 largos y muy largos, 839 cortos de relleno (facturas, presupuestos, convocatorias, comunicaciones, avisos, correos y hojas de cuotas) y 107 de casos sembrados.
 - **Datos enterrados:** cada documento largo lleva uno o dos datos que se preguntan hacia la mitad, con importes y números que no salen en el resto del texto. El contenido lo genera un programa con plantillas: las fechas, importes, viviendas y proveedores cambian, pero la forma de las frases se repite.
-- **Casos sembrados:** versiones que sustituyen (con cita, por fecha, en PDF, escaneo y Word), un suplemento que modifica, facturas rectificadas (una en foto), contradicciones, copias exactas, reimpresiones casi iguales, 18 documentos que no dicen su comunidad, 2 de toda la empresa, 25 escaneos de un original digital y un PDF mixto con el dato en la página escaneada.
+- **Casos sembrados:** versiones que sustituyen (con la cita «sustituye a la póliza nº …», en PDF, escaneo y Word), un suplemento que modifica, facturas rectificadas (una en foto), contradicciones, copias exactas, reimpresiones casi iguales, 18 documentos que no dicen su comunidad, 2 de toda la empresa, 25 escaneos de un original digital y un PDF mixto con el dato en la página escaneada.
 - **Todo ficticio:** cada página lleva «Documento ficticio para pruebas de Odín.»; los CIF son `H-0000…` y `B-0000…`, y los correos, `@….invalid`.
 
 ## Paso 2. Instalar Odín desde cero
@@ -121,6 +121,7 @@ docker compose ls
    ```
 
 2. Panel en `http://127.0.0.1:18088` (con `127.0.0.1`, no `localhost`). Crea la empresa **Administraciones Ribera** (código `RIB`) y elige que sus proyectos se llamen **Comunidades**.
+   El administrador del grupo administra todas las empresas, así que con él puedes lanzar la primera carga; una empresa nueva nace sin temas. Las dos cosas están comprobadas en el código (`Actor.administers`, `CreateCompany`), no ejecutadas.
 3. Crea dos personas que trabajan con su IA: **Marta Olivares Ríos** y **Javier Bermúdez Lara**. Dale a Marta su clave personal (`odin_…`) y guárdala para el paso 6. Javier sirve para probar que no ve lo que no le toca: su clave es opcional.
 
 ## Paso 4. Temas (opcional)
@@ -138,7 +139,7 @@ La orden pide tu correo y tu contraseña, enseña el resumen y pregunta «¿Segu
 
 En el panel, en **Primera carga**:
 
-1. **Lista de comunidades:** importa `~/OdinPruebaCliente/datos/verdad/comunidades.txt` (un nombre por línea). Así se prueba lo que haría un cliente con su programa de gestión, sin el problema de los nombres del encargo 23. Si quieres verlo, pulsa también «buscar en los textos» y compara.
+1. **Lista de comunidades:** importa `~/OdinPruebaCliente/datos/verdad/comunidades.txt` (un nombre por línea). Así se prueba lo que haría un cliente con su programa de gestión, sin el problema de los nombres del encargo 23. Si pulsas «buscar en los textos», salen las 94 comunidades y 18 nombres sobrantes en 143 documentos («Residencial Los», «Residencial Mirador del Puerto (CIF H-00000048)»…), todos del archivo ficticio y de Mirador.
 2. Espera a que termine la lectura (los escaneos tardan horas; ver abajo) y pulsa **«Lista terminada: clasificar»**.
 3. Revisa las propuestas con `verdad/verdad.md` al lado: cada caso sembrado dice qué es verdad y qué debería proponer Odín hoy.
 4. Asigna a Marta todas las comunidades y a Javier solo las dos que nombra `verdad/preguntas.md` al principio.
@@ -162,6 +163,21 @@ Cierra Claude Desktop del todo (Cmd+Q) y añade en `claude_desktop_config.json`,
 
 Comprueba la ruta de Node con `command -v node`. Abre Claude Desktop. En las conversaciones de la prueba, deja activo solo `odin-prueba` (o pide a la IA que use solo ese conector): las dos entradas tienen las mismas herramientas y la IA podría consultar tu instalación.
 
+## Qué se ha comprobado sin levantar la pila
+
+Con las clases de Odín de `ad74b1a7` (lectores, reglas de proyecto, duplicados y vínculos) sobre la carpeta completa, el 2026-11-30:
+
+- **Lectores (PDFBox y POI):** cada fichero se detecta con su formato y da las páginas que dice la verdad; las 606 comprobaciones de dato y de página pasan. Los escaneos no se pueden comprobar así: una página de un escaneo largo a 150 ppp se lee bien con Tesseract.
+- **Buscar comunidades en los textos:** salen las 94 comunidades y 18 nombres sobrantes (paso 5).
+- **Versiones y vínculos**, solo con los textos y sin OCR:
+  - pólizas en PDF y en Word: propuesta de versión y vínculo «sustituye»;
+  - póliza vieja escaneada: sin propuesta de versión, y el vínculo espera al OCR;
+  - suplemento: vínculo «modifica» y ninguna versión;
+  - factura rectificativa en PDF: vínculo «rectifica». La de la foto espera al OCR.
+- **Reimpresiones:** 5 de las 12 salen como «versión» de su original por la fecha de impresión. Es una propuesta falsa que hay que rechazar.
+
+No se ha comprobado nada que necesite la pila: la subida, el OCR real, la clasificación entera, el panel ni las respuestas de la IA.
+
 ## Paso 7. Preguntar
 
 `verdad/preguntas.md` trae unas 50 preguntas: datos enterrados en documentos largos y muy largos (PDF, Word, hoja de cálculo y escaneo), casos sembrados, preguntas del archivo ficticio y de Mirador, y una de aislamiento para Javier. Cada una dice la respuesta esperada, el documento y la página en Odín, y qué debería hacer Odín hoy.
@@ -172,11 +188,11 @@ Cifras medidas en este Mac (M3 Max, 36 GB) en otras cargas; con estos datos **no
 
 | Fase | Volumen de esta carga | Medido antes | Estimación |
 |---|---|---|---|
-| Subida | 2.991 ficheros, unos 340 MB | 2.940 ficheros, 749 MB: 19 s (encargo 22) | Menos de un minuto |
-| Lectura de texto | unas 58.000 páginas de PDF con texto, Word y hojas (51.538 páginas en Odín) | Sin medida por página | No medido |
+| Subida | 2.991 ficheros, unos 335 MB | 2.940 ficheros, 749 MB: 19 s (encargo 22) | Menos de un minuto |
+| Lectura de texto | unas 58.000 páginas de PDF con texto, Word y hojas (51.543 páginas en Odín) | Sin medida por página | No medido |
 | OCR | 1.417 páginas escaneadas | 4,2 s por página (encargo 22) y 13 s por página (instalación, 14-11) | De 1,7 a 5 horas |
 | Clasificación | unos 3.000 documentos, con textos de hasta 492 páginas | 376 a 401 s con 2.805 documentos cortos | No medido: los textos largos pesan más en la comparación de duplicados |
-| Etiquetado (solo con temas) | unos 16.600 tramos de 6.000 caracteres, sin contar Mirador | 2,7 a 3,3 s por documento corto, de 1 o 2 tramos (12-11) | Si cada tramo tardara 3 s, unas 14 horas; un tramo lleno no se ha medido |
+| Etiquetado (solo con temas) | unos 16.400 tramos de 6.000 caracteres, sin contar Mirador | 2,7 a 3,3 s por documento corto, de 1 o 2 tramos (12-11) | Si cada tramo tardara 3 s, unas 14 horas; un tramo lleno no se ha medido |
 | Tu revisión | unos 95 grupos de comunidad, más los casos sembrados | 295 clics con 300 proyectos (encargo 22) | Depende de ti |
 
 Las cifras exactas de páginas, escaneos y tramos de tu carpeta están en `verdad/verdad.md`, apartado «Volumen».

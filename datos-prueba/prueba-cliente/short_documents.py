@@ -83,7 +83,7 @@ def build(kind, c, seed, number, with_community=True):
     """Un documento corto `kind` de la comunidad `c`. Sin `with_community` no la nombra (ni su CIF)."""
     rng = W.seeded(seed, "corto", kind, c.key, number)
     year = rng.randint(2019, 2026)
-    header = [f"{c.full_name} · {W.CITY} · {c.cif}"] if with_community else []
+    header = [f"{c.full_name}, {W.CITY}. CIF {c.cif}"] if with_community else []
     name, title, pages = BUILDERS[kind](c, rng, year, header)
     return ShortDocument(kind, f"{name}-{number:03d}", title, pages)
 

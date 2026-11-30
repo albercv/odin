@@ -178,9 +178,8 @@ def _long_document(c, kind, target, fmt, seed):
 
 
 def _odin_needles(document, fmt):
-    """Las agujas con la página que dará Odín: en Word y texto, la 1."""
-    return [n for n in document.needles if n.question] if fmt != DOCX else [
-        _with_page(n, 1) for n in document.needles if n.question]
+    """Las agujas con la página que dará Odín: en Word y texto, la 1. Incluye las que acompañan a otra (sin pregunta)."""
+    return list(document.needles) if fmt != DOCX else [_with_page(n, 1) for n in document.needles]
 
 
 def _with_page(needle, page):
@@ -331,10 +330,12 @@ def needle_questions(long, limit):
     for item in sorted(long, key=lambda i: (i.size_class, i.fmt, i.path)):
         for needle in item.needles:
             key = (item.size_class, item.fmt, needle.key)
-            if key in seen or len(out) >= limit:
+            if not needle.question or key in seen or len(out) >= limit:
                 continue
             seen.add(key)
-            out.append(Question("Marta", needle.question, needle.answer, [(item.path, needle.page)],
+            companions = [(item.path, n.page) for n in item.needles
+                          if not n.question and n.key.split("-")[0] == needle.key.split("-")[0]]
+            out.append(Question("Marta", needle.question, needle.answer, [(item.path, needle.page)] + companions,
                                 f"dato enterrado en un documento {item.size_class} ({item.fmt}, {item.file_pages} páginas)",
                                 _needle_today(item), "largo"))
     return out

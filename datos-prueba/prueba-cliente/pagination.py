@@ -47,8 +47,8 @@ class Paginator:
             self.page_count == self.target_pages and self._free() < self.layout.page_lines // 4)
 
     def _new_page(self):
-        header = [f"{line} · Página {len(self.pages) + 1}" if i == 0 else line
-                  for i, line in enumerate(self.running_header)]
+        # la página va en su línea: tras el nombre de la comunidad, Odín la tomaría como parte del nombre
+        header = list(self.running_header) + [f"Página {len(self.pages) + 1}"] if self.running_header else []
         self.pages.append(header + [""] if header else [])
 
     def _free(self):

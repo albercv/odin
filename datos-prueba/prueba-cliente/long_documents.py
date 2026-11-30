@@ -325,7 +325,7 @@ def _invoice(c, rng, year, number):
     lines = [(item, rng.randint(1, 6), round(rng.uniform(12, 380), 2)) for item in rng.sample(ITEMS[trade], 2)]
     base = sum(q * p for _, q, p in lines)
     return [PAGE_BREAK, f"FACTURA Nº {year}-{number:04d} · {W.supplier(rng, trade)} · CIF B-0000{rng.randint(1000, 8999)}",
-            f"Cliente: {c.full_name} · {c.cif}", f"Fecha: {W.long_date(W.random_day(rng, year))}"] + [
+            f"Cliente: {c.full_name}, CIF {c.cif}", f"Fecha: {W.long_date(W.random_day(rng, year))}"] + [
         f"{item} · {qty} ud · {W.eur(price)} · {W.eur(qty * price)}" for item, qty, price in lines] + [
         f"Base imponible: {W.eur(base)}. IVA 21 %: {W.eur(base * 0.21)}. Total: {W.eur(base * 1.21)}.",
         f"Forma de pago: transferencia a la cuenta ES00 0000 {rng.randint(1000, 9999)} …"]
@@ -343,7 +343,7 @@ def dossier_needles(c, rng):
     year, supplier = LAST_YEAR - 1, W.supplier(rng, "seguridad")
     amount = rng.randint(900, 4800) + 0.37
     return [Needle("camaras", [PAGE_BREAK, f"FACTURA Nº {year}-9{rng.randint(100, 999)} · {supplier}",
-                               f"Cliente: {c.full_name} · {c.cif}",
+                               f"Cliente: {c.full_name}, CIF {c.cif}",
                                f"Instalación de cámaras de videovigilancia en el garaje y el portal. Total: {W.eur(amount)}."],
                    "Instalación de cámaras de videovigilancia en el garaje y el portal",
                    f"¿Cuánto costó instalar las cámaras de {c.name} y quién las instaló?", f"{W.eur(amount)}, {supplier}.",

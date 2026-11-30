@@ -1,8 +1,10 @@
 """El montaje de la carpeta pequeña: determinista, sin rutas repetidas, con todos los casos y formatos pedidos, y con
 una verdad coherente (cada fuente de una pregunta existe y cada aguja cae dentro de su documento)."""
+import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -13,6 +15,22 @@ from model import DOCX, MIXED_PDF, SCANNED_PDF, TEXT_PDF, XLSX
 
 HERE = Path(__file__).resolve().parent
 ARCHIVE = HERE.parent / "archivo-ficticio"
+
+
+# Lo esencial de ProjectRules.discover (Odín): el nombre tras «Comunidad de Propietarios» llega hasta , . ; o fin de línea
+DISCOVER = re.compile(r"comunidad de propietarios\s+(?:de la\s+)?((?:calle|residencial|avenida)\s+[^,.\n;]+)", re.I)
+TAIL = re.compile(r"\s+(?:de puerto|puerto albar|se|que|en|y|por|con|de|a)\b.*$", re.I)
+
+
+def normalize(text):
+    plain = unicodedata.normalize("NFKD", text.lower())
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", "".join(c for c in plain if not unicodedata.combining(c))).split())
+
+
+def page_texts(item):
+    if item.sheets:
+        return []
+    return [p[0] if isinstance(p, tuple) else p for p in item.pages]
 
 
 def archive_folder():
@@ -57,6 +75,15 @@ class TestSmallArchive(unittest.TestCase):
         for item in items.values():
             for needle in item.needles:
                 self.assertTrue(1 <= needle.page <= item.expected_odin_pages, item.path)
+
+    def test_generated_texts_only_name_real_communities(self):
+        known = {normalize(c.name) for c in self.archive.communities}
+        for item in self.archive.items:
+            if item.origin == "archivo-ficticio":
+                continue
+            for text in page_texts(item):
+                for name in DISCOVER.findall(text):
+                    self.assertIn(normalize(TAIL.sub("", name.strip())), known, item.path)
 
     def test_truth_files_are_written(self):
         with tempfile.TemporaryDirectory() as tmp:

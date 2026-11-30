@@ -18,7 +18,7 @@ def folder(c, sub):
 
 def _policy(c, number, year, water, replaces=None):
     first = ["PÓLIZA DE SEGURO MULTIRRIESGO DE COMUNIDADES · Seguros Atalanta", f"Póliza nº {number}",
-             f"Tomador: {c.full_name} · {c.cif}", f"Domicilio del riesgo: {c.name}, {W.CITY}",
+             f"Tomador: {c.full_name}, CIF {c.cif}", f"Domicilio del riesgo: {c.name}, {W.CITY}",
              f"Fecha de efecto: 1 de octubre de {year}. Duración anual prorrogable."]
     if replaces:
         first.append(f"Esta póliza sustituye a la póliza nº {replaces} desde el 1 de octubre de {year}.")
@@ -68,7 +68,7 @@ def versions(communities):
 def supplement(c, policy_number, new_water):
     """Suplemento que modifica la póliza nueva de la primera pareja: la cadena tiene tres eslabones."""
     water = new_water + 150
-    text = (f"SUPLEMENTO Nº 1 A LA PÓLIZA {policy_number} · Seguros Atalanta\nTomador: {c.full_name} · {c.cif}\n"
+    text = (f"SUPLEMENTO Nº 1 A LA PÓLIZA {policy_number} · Seguros Atalanta\nTomador: {c.full_name}, CIF {c.cif}\n"
             f"Por el presente suplemento se modifica la póliza nº {policy_number}: la franquicia por daños por agua "
             f"pasa a {water} euros por siniestro desde el 1 de marzo de 2026. El resto de condiciones no cambia.")
     item = Item(f"{folder(c, 'Seguros')}/suplemento-1-{policy_number}.pdf", TEXT_PDF, f"Suplemento 1 a {policy_number}",
@@ -80,7 +80,7 @@ def supplement(c, policy_number, new_water):
 
 def _invoice_text(c, number, total, rectifies=None):
     lines = [f"FACTURA{' RECTIFICATIVA' if rectifies else ''} Nº {number} · Fontanería Quelvas · CIF B-00004417",
-             f"Cliente: {c.full_name} · {c.cif}", "Fecha: 12 de mayo de 2025" if not rectifies else "Fecha: 2 de junio de 2025"]
+             f"Cliente: {c.full_name}, CIF {c.cif}", "Fecha: 12 de mayo de 2025" if not rectifies else "Fecha: 2 de junio de 2025"]
     if rectifies:
         lines.append(f"Rectifica la factura nº {rectifies} por error en las horas de mano de obra.")
     lines += ["Concepto: reparación de la bajante del patio y sustitución de tramo.", f"Total: {W.eur(total)}."]
