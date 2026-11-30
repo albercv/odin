@@ -103,8 +103,8 @@ def _folder_names_a_community(path):
 
 
 def expected_proposal(item):
-    """Qué debería proponer hoy la primera carga para el proyecto, según las reglas (ProjectRules.match) y con la
-    lista de comunidades completa. Los escaneos, después del OCR."""
+    """Qué debería proponer la primera carga para el proyecto, según las reglas (ProjectRules.match) y con la lista de
+    comunidades completa. Los escaneos, después del OCR. La carpeta sola da confianza baja (D-129, encargo 32)."""
     if not movable(item):
         return ""
     if item.clue == "sin comprobar":
@@ -115,5 +115,5 @@ def expected_proposal(item):
             return "baja: el texto y la carpeta no coinciden (dos candidatos)"
         return "alta, por el texto" + (" y la carpeta" if item.placement == "bien" and named else "")
     if named:
-        return "alta, por la carpeta" + (" (equivocada)" if item.placement == "fuera de sitio" else "")
+        return "baja, solo por la carpeta" + (" (equivocada)" if item.placement == "fuera de sitio" else "")
     return "sin pista: el modelo local o «Sin ubicar»"
