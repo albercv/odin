@@ -191,6 +191,32 @@ test('confirmingAGroupAsksWithTheDialogAndSendsAllIds', async () => {
   await waitFor(() => expect(calls.find((c) => c.key === `POST ${base}/b1/proposals/confirm`)?.body).toEqual({ proposalIds: ['a', 'b'] }));
 });
 
+const folderGroup = { kind: 'PROJECT', confidence: 'LOW', projectId: 'p1', oneByOne: true, proposals: [item('f', 'Scan_0412', 'Comunidades/CP Calle Olmo 24', { source: 'FOLDER' })] };
+
+test('whatOnlyTheFolderPlacesHasNoGroupConfirmAndIsConfirmedOneByOne', async () => {
+  const decideKey = `POST ${base}/b1/proposals/f/decide`;
+  const calls = show({ [`GET ${base}/b1/proposals`]: () => ({ groups: [projectGroup, folderGroup] }), [decideKey]: () => ({ id: 'f', state: 'CONFIRMED' }) });
+  await step('2. Proyectos');
+  expect(await screen.findByText('Calle Olmo 24 · confianza baja · solo por la carpeta · 1 documento')).toBeInTheDocument();
+  expect(screen.getByText(/confírmalo en su fila/)).toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: /^Confirmar grupo/ })).toHaveLength(1);
+  await userEvent.click(screen.getAllByRole('button', { name: 'Ver documentos de Calle Olmo 24' })[1]!);
+  await userEvent.click(screen.getByRole('button', { name: 'Confirmar Scan_0412' }));
+  await waitFor(() => expect(calls.find((c) => c.key === decideKey)?.body).toEqual({ decision: 'CONFIRM' }));
+  expect(called(calls, `POST ${base}/b1/proposals/confirm`)).toBe(false);
+});
+
+test('aLowGroupAndTheFolderOnlyGroupOfTheSameProjectAreTwoCardsWithTheirOwnKeys', async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const lowGroup = { ...projectGroup, confidence: 'LOW', oneByOne: false };
+  show({ [`GET ${base}/b1/proposals`]: () => ({ groups: [lowGroup, folderGroup] }) });
+  await step('2. Proyectos');
+  expect(await screen.findByText('Calle Olmo 24 · confianza baja · 2 documentos')).toBeInTheDocument();
+  expect(screen.getByText('Calle Olmo 24 · confianza baja · solo por la carpeta · 1 documento')).toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: /^Confirmar grupo/ })).toHaveLength(1);
+  expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key/);
+});
+
 test('confirmIsDisabledUntilTheProjectNameIsKnown', async () => {
   show({ [`GET /v1/admin/companies/c1/projects`]: () => ({ status: 500, body: { detail: 'No cargan los proyectos' } }) });
   await step('2. Proyectos');

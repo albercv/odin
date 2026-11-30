@@ -20,7 +20,7 @@ import java.util.UUID;
 /** Las propuestas por decidir del lote, agrupadas por tipo, confianza (primero las seguras) y proyecto, cada una con su título y su motivo. */
 public class ListIntakeProposals {
 
-    private record Key(ProposalKind kind, Optional<ProjectId> project, ProposalConfidence confidence) {
+    private record Key(ProposalKind kind, Optional<ProjectId> project, ProposalConfidence confidence, boolean oneByOne) {
     }
 
     private static final UUID NO_PROJECT = new UUID(0, 0);
@@ -50,12 +50,13 @@ public class ListIntakeProposals {
         return groups.entrySet().stream()
                 .sorted(Comparator.comparing((Map.Entry<Key, List<IntakeProposalItem>> e) -> e.getKey().kind())
                         .thenComparing(e -> e.getKey().confidence())
-                        .thenComparing(e -> e.getKey().project().map(ProjectId::value).orElse(NO_PROJECT)))
+                        .thenComparing(e -> e.getKey().project().map(ProjectId::value).orElse(NO_PROJECT))
+                        .thenComparing(e -> e.getKey().oneByOne()))
                 .map(e -> new IntakeProposalGroup(e.getKey().kind(), e.getKey().confidence(), e.getKey().project(),
-                        e.getValue())).toList();
+                        e.getKey().oneByOne(), e.getValue())).toList();
     }
 
     private static Key key(IntakeProposal p) {
-        return new Key(p.kind(), p.targetProjectId(), p.confidence());
+        return new Key(p.kind(), p.targetProjectId(), p.confidence(), p.onlyByFolder());
     }
 }
