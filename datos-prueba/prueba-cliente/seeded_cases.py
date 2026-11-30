@@ -197,10 +197,10 @@ def without_community(communities, seed):
     for kind, where, fmt, count in plan:
         for n in range(count):
             c = rng.choice(communities)
-            doc = short_documents.build(kind, c, seed, 900 + n, with_community=False)
+            doc = short_documents.build(kind, c, seed, 900 + n, clue="ninguna")
             ext = {EMAIL: "eml", SCANNED_IMAGE: rng.choice(["jpg", "png"])}[fmt]
             items.append(Item(f"{where}/{doc.name}.{ext}", fmt, doc.title, c.name, "sembrado", doc.pages,
-                              community_in_text=False, expected="Sin comunidad en el texto ni en la carpeta: «Sin "
+                              community_in_text=False, clue="ninguna", expected="Sin comunidad en el texto ni en la carpeta: «Sin "
                               "ubicar» o propuesta del modelo con confianza baja."))
     return items, [SeededCase("no dice de qué comunidad es", [i.path for i in items], "La comunidad se sabe por quién "
                               "lo envía o por el contexto, no por el texto.", items[0].expected)]
