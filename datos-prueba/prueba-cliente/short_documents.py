@@ -79,11 +79,19 @@ BUILDERS = {"factura": _invoice, "presupuesto": _budget, "convocatoria": _call, 
             "aviso": _sign, "correo": _email}
 
 
-def build(kind, c, seed, number, with_community=True):
-    """Un documento corto `kind` de la comunidad `c`. Sin `with_community` no la nombra (ni su CIF)."""
+CLUES = {"cabecera": lambda c: [f"{c.full_name}, {W.CITY}. CIF {c.cif}"],
+         "direccion": lambda c: [f"Dirección: {W.short_address(c.name)}, {W.CITY}"],
+         "cif": lambda c: [f"Cliente con CIF {c.cif}"],
+         "propietario": lambda c: [f"A la atención de {c.president}, presidente de la comunidad."],
+         "ninguna": lambda c: []}
+
+
+def build(kind, c, seed, number, clue="cabecera"):
+    """Un documento corto `kind` de la comunidad `c`. `clue` dice cómo la nombra: con su nombre en la cabecera, solo
+    con la dirección abreviada, solo con su CIF, por su presidente o de ninguna forma."""
     rng = W.seeded(seed, "corto", kind, c.key, number)
     year = rng.randint(2019, 2026)
-    header = [f"{c.full_name}, {W.CITY}. CIF {c.cif}"] if with_community else []
+    header = CLUES[clue](c)
     name, title, pages = BUILDERS[kind](c, rng, year, header)
     return ShortDocument(kind, f"{name}-{number:03d}", title, pages)
 

@@ -4,6 +4,7 @@ import random
 import re
 from dataclasses import dataclass, field
 
+import disorder
 import long_documents
 import seeded_cases as S
 import short_documents
@@ -49,6 +50,8 @@ class Archive:
     questions: list = field(default_factory=list)
     communities: list = field(default_factory=list)
     plan: Plan = None
+    javier: list = field(default_factory=list)
+    organization: str = "ordenada"
 
 
 SHORT_PREFIX = re.compile(r"^(?:Calle|Avenida|Residencial)\s+(?:del\s+|de la\s+|de\s+)?")
@@ -103,8 +106,9 @@ def _base_item(document, communities, projects, seed):
     pages = document.pages
     if fmt == MIXED_PDF:
         pages = [(text, number == len(pages)) for number, text in enumerate(pages, 1)]
+    clue = "cabecera" if document.project in communities else "ninguna"  # «Procedimientos generales» no se nombra
     return Item(f"{where}/{stem}.{EXTENSION[fmt]}", fmt, document.title, community, "archivo-ficticio",
-                [] if fmt == PHOTO else pages, relations=[{"origen": document.path}])
+                [] if fmt == PHOTO else pages, relations=[{"origen": document.path}], clue=clue)
 
 
 def base_items(documents, communities, projects, seed):
@@ -134,7 +138,7 @@ def mirador_items(files):
         path = "/".join(p for p in ("Comunidades", MIRADOR_NAME, sub, file.name) if p)
         pages = _pdf_pages(file.source) if file.name.endswith(".pdf") else 1
         items.append(Item(path, COPY, file.title, MIRADOR_NAME, "mirador", source=file.source, odin_pages=pages,
-                          source_format=_mirador_format(file)))
+                          source_format=_mirador_format(file), clue="sin comprobar"))
     return items
 
 
@@ -201,7 +205,8 @@ def long_item(c, index, very_long, plan, seed, counters):
     pages = _mixed(document.pages, rng, document.needles) if fmt == MIXED_PDF else (
         [] if fmt == XLSX else document.pages)
     item = Item(path, fmt, document.title, c.name, "largo", pages, needles=_odin_needles(document, fmt),
-                sheets=getattr(document, "sheets", None), odin_pages=document.pages if fmt == XLSX else None)
+                sheets=getattr(document, "sheets", None), odin_pages=document.pages if fmt == XLSX else None,
+                clue="ninguna" if fmt == XLSX else "cabecera")  # las filas del extracto no nombran la comunidad
     item.size_class = "muy largo" if (item.odin_pages or len(document.pages)) >= 150 else "largo"
     return item
 
@@ -229,12 +234,13 @@ def _quota_item(c, seed, number):
     name, title, sheets = short_documents.quota_sheet(c, seed, number)
     pages = sum(-(-len(rows) // spreadsheets.ROWS_PER_PAGE) for _, rows in sheets) + 1
     return Item(f"{S.folder(c, 'Contabilidad')}/{name}.xlsx", XLSX, title, c.name, "corto", sheets=sheets,
-                odin_pages=pages)
+                odin_pages=pages, community_in_text=False, clue="ninguna")
 
 
-def filler_items(communities, count, seed):
-    """Relleno corto: uno de cada siete es una hoja de cuotas; el resto, documentos de `short_documents`."""
-    rng = random.Random(seed + 1)
+def filler_items(communities, count, seed, messy=False):
+    """Relleno corto: uno de cada siete es una hoja de cuotas; el resto, documentos de `short_documents`. En la
+    variante desordenada, parte de ellos nombran su comunidad solo por la dirección, el CIF, el presidente o nada."""
+    rng, clues = random.Random(seed + 1), random.Random(seed + 11)
     order, items = list(communities.values()), []
     for number in range(count):
         kind = short_documents.KINDS[number % len(short_documents.KINDS)]
@@ -242,12 +248,13 @@ def filler_items(communities, count, seed):
         if number % 7 == 6:
             items.append(_quota_item(c, seed, number))
             continue
-        doc = short_documents.build(kind, c, seed, number)
+        clue = disorder.filler_clue(clues) if messy else "cabecera"
+        doc = short_documents.build(kind, c, seed, number, clue)
         fmts, weights = FILLER_FORMATS[kind]
         fmt = rng.choices(fmts, weights)[0]
         ext = rng.choice(["jpg", "png"]) if fmt == SCANNED_IMAGE else EXTENSION[fmt]
         items.append(Item(f"{S.folder(c, FILLER_FOLDERS[kind])}/{doc.name}.{ext}", fmt, doc.title, c.name, "corto",
-                          doc.pages))
+                          doc.pages, community_in_text=clue == "cabecera", clue=clue))
     return items
 
 
@@ -385,8 +392,16 @@ def unique_paths(items):
 
 
 # ----------------------------------------------------------------------------------------- todo junto
-def build_archive(archive_folder, mirador_folder, size, seed):
+def _disorder(archive, communities, seed):
+    folders = {c.name: f"Comunidades/{c.folder}" for c in communities.values()}
+    folders[MIRADOR_NAME] = f"Comunidades/{MIRADOR_NAME}"
+    disorder.remap(archive, disorder.scatter(archive.items, folders, seed))
+
+
+def build_archive(archive_folder, mirador_folder, size, seed, organization="ordenada"):
+    """`organization`: «ordenada» (cada documento en la carpeta de su comunidad) o «desordenada» (disorder.py)."""
     plan = PLANS[size]
+    messy = organization == "desordenada"
     projects, documents, battery = sources.load_archive(archive_folder)
     communities = communities_of(projects, documents, plan)
     archive = Archive(communities=list(communities.values()), plan=plan)
@@ -397,10 +412,13 @@ def build_archive(archive_folder, mirador_folder, size, seed):
     seeded, archive.cases, seeded_qs = seeded_items(archive, base, seed)
     photos = photo_items(communities, plan.photos, seed)
     fixed = len(base) + len(mirador) + len(long) + len(seeded) + len(photos)
-    fillers = filler_items(communities, max(0, plan.target - fixed), seed)
+    fillers = filler_items(communities, max(0, plan.target - fixed), seed, messy)
     archive.items = unique_paths(base + mirador + long + fillers + photos + seeded)
     javier = [archive.communities[0].name, archive.communities[1].name]
     archive.questions = (needle_questions(long, 16) + seeded_qs + battery_questions(battery, base, plan)
                          + mirador_questions(mirador_qs, archive.items, 10) + [access_question(archive, javier)])
     archive.javier = javier
+    archive.organization = organization
+    if messy:
+        _disorder(archive, communities, seed)
     return archive

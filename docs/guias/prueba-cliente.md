@@ -204,6 +204,35 @@ No se ha comprobado nada que necesite la pila: la subida, el OCR real, la clasif
 
 `verdad/preguntas.md` trae unas 50 preguntas: datos enterrados en documentos largos y muy largos (PDF, Word, hoja de cálculo y escaneo), casos sembrados, preguntas del archivo ficticio y de Mirador, y una de aislamiento para Javier. Cada una dice la respuesta esperada, el documento y la página en Odín, y qué debería hacer Odín hoy.
 
+## Variante desordenada: un cliente sin ordenar
+
+La carpeta de arriba está ordenada: cada documento en la carpeta de su comunidad. Un despacho real no suele estar así. La variante desordenada tiene los mismos 3.000 documentos, colocados como los tendría un despacho sin ordenar. Ya está generada en `~/OdinPruebaCliente/datos-desordenados`, con su propia `verdad`.
+
+- **Dónde están:**
+  - el 51 % sigue en la carpeta de su comunidad;
+  - el 12 % está en la carpeta de otra comunidad;
+  - el 36 % está en carpetas genéricas: `Escaneos/2024`, `Descargas`, `Escritorio`, `Documentos de Marta`, `Pendiente de archivar`, `Nueva carpeta (2)`, `Archivo antiguo/Caja 7`…
+- **Nombres:** 1.154 ficheros tienen un nombre que no dice qué son (`Scan_20240412.pdf`, `doc0412.pdf`, `IMG_0412.jpg`, `Documento (3).docx`). Odín no mira el nombre del fichero para clasificar: mira la carpeta y el texto.
+- **Textos:**
+  - 289 documentos cortos no nombran su comunidad: solo la dirección abreviada («C/ Abeto, 16»), el CIF, el presidente o nada;
+  - las hojas de cálculo tampoco la nombran en sus filas;
+  - el resto, sí.
+- **Para generarla otra vez:** `--organizacion desordenada`.
+
+**Lo que propondrían las reglas de Odín**, medido sin levantar la pila. Mide las reglas de `ad74b1a7` (texto y carpeta) con la lista completa de comunidades, sin el modelo local, sobre los 2.573 documentos de comunidad con texto. Los escaneos no entran: no tienen texto hasta el OCR.
+
+| Dónde está el documento | Propuesta alta y correcta | Propuesta baja, con la correcta entre los candidatos | Sin propuesta (modelo o «Sin ubicar») | **Propuesta alta y equivocada** |
+|---|---|---|---|---|
+| En su carpeta | 1.253 | 0 | 64 | 0 |
+| En la carpeta de otra comunidad | 76 | 183 | 13 | **35** |
+| En una carpeta genérica | 813 | 10 | 126 | 0 |
+| **Total** | **2.142 (83 %)** | **193** | **203** | **35** |
+
+- **El riesgo es la carpeta equivocada.** Un documento en la carpeta de otra comunidad cuyo texto no nombra la suya recibe una propuesta **alta y equivocada** por la carpeta: 35 con texto, y 44 escaneos más si se cuenta solo la carpeta, antes del OCR. Si se confirma el grupo sin mirarlo, ese documento lo verían los de otra comunidad.
+- Lo que no dice su comunidad y está suelto se queda sin propuesta: lo decide el modelo local, que aquí no se ha medido, o tú, en «Sin ubicar».
+- **Cómo probarla:** en una instancia limpia. Después de la ordenada, `odin-prueba down -v` y repite los pasos 2 a 7 con `~/OdinPruebaCliente/datos-desordenados/Archivo Administraciones Ribera`. No la cargues encima de la ordenada en la misma empresa: son los mismos ficheros y la subida los daría por repetidos.
+- Fíjate en cuántos quedan en «Sin ubicar», cuántas propuestas bajas tienes que decidir y si alguna propuesta alta está equivocada. `verdad/verdad.json` dice, por documento, dónde está (`ubicacion`), cómo nombra su comunidad (`pista_de_comunidad`) y qué debería proponer Odín (`propuesta_de_proyecto_esperada`, aproximada por la pista).
+
 ## Cuánto tarda
 
 Cifras medidas en este Mac (M3 Max, 36 GB) en otras cargas; con estos datos **no se ha medido nada**. El volumen sale de `verdad/verdad.md`.

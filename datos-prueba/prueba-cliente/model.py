@@ -27,6 +27,9 @@ class Item:
     odin_pages: Optional[int] = None  # si no se puede deducir de `pages` (copias, hojas)
     source_format: Optional[str] = None  # formato real de una copia (Mirador)
     size_class: str = "corto"  # corto, largo (30-99 páginas) o muy largo (150 o más)
+    placement: str = "bien"  # bien, fuera de sitio (carpeta de otra comunidad) o sin sitio (carpeta genérica)
+    clue: str = "cabecera"  # cómo nombra el texto su comunidad: cabecera, direccion, cif, propietario o ninguna
+    generic_name: bool = False  # nombre de fichero que no dice qué es («Scan_0412.pdf»)
 
     @property
     def file_pages(self):

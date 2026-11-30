@@ -4,6 +4,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+import disorder
 from model import COPY, SKIPPED
 
 CHUNK = 6000  # ODIN_TAGGER_CHUNK_CHARS por defecto
@@ -14,7 +15,9 @@ def _document(item):
             "comunidad": item.community, "comunidad_en_el_texto": item.community_in_text,
             "paginas_fichero": item.file_pages, "paginas_odin": item.expected_odin_pages, "paginas_ocr": item.ocr_pages,
             "paginas_escaneadas_sin_leer": item.unread_scanned_pages, "caracteres": item.text_characters,
-            "relaciones": item.relations, "odin_hoy": item.expected,
+            "relaciones": item.relations, "odin_hoy": item.expected, "ubicacion": item.placement,
+            "pista_de_comunidad": item.clue, "nombre_generico": item.generic_name,
+            "propuesta_de_proyecto_esperada": disorder.expected_proposal(item),
             "agujas": [{"clave": n.key, "pagina_odin": n.page, "frase": n.phrase, "pregunta": n.question,
                         "respuesta": n.answer} for n in item.needles]}
 
@@ -56,8 +59,27 @@ def questions_markdown(archive):
     return "\n".join(head + body) + "\n"
 
 
+def _thousands(number):
+    return f"{number:,}".replace(",", ".")
+
+
 def _table(counter):
-    return ["| Qué | Cuántos |", "|---|---|"] + [f"| {k} | {v:,} |".replace(",", ".") for k, v in counter.items()]
+    return ["| Qué | Cuántos |", "|---|---|"] + [f"| {k} | {_thousands(v)} |" for k, v in counter.items()]
+
+
+def organization_lines(archive):
+    """Tabla de la variante desordenada: dónde está cada documento y qué debería proponer Odín."""
+    if archive.organization != "desordenada":
+        return []
+    moved = [i for i in archive.items if disorder.movable(i)]
+    by_place = Counter((i.placement, disorder.expected_proposal(i)) for i in moved)
+    rows = [f"| {place} | {proposal} | {_thousands(n)} |" for (place, proposal), n in sorted(by_place.items())]
+    clues = Counter(i.clue for i in moved)
+    return ["## Organización (variante desordenada)", "",
+            f"{_thousands(sum(i.generic_name for i in moved))} ficheros con un nombre que no dice qué son. Cómo nombra "
+            "el texto su comunidad: " + ", ".join(f"{k} {_thousands(v)}" for k, v in clues.most_common()) + ".", "",
+            "| Dónde está | Qué debería proponer Odín hoy (reglas, con la lista completa) | Documentos |",
+            "|---|---|---|"] + rows + ["", "Los escaneos solo tienen texto después del OCR.", ""]
 
 
 def summary_markdown(archive, numbers, size, seed):
@@ -70,7 +92,7 @@ def summary_markdown(archive, numbers, size, seed):
         numbers["por_tamano"]) + ["", "## Volumen", ""] + _table({k: v for k, v in numbers.items()
                                                                      if isinstance(v, int)}) + [
         "", "Las copias de Mirador no entran en los caracteres ni en los tramos de etiquetado: no se leen al generar.",
-        "", "## Casos sembrados", ""] + cases
+        "", *organization_lines(archive), "## Casos sembrados", ""] + cases
     return "\n".join(lines) + "\n"
 
 
@@ -78,7 +100,8 @@ def write_truth(archive, folder, size, seed):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     numbers = stats(archive.items)
-    data = {"tamano": size, "semilla": seed, "resumen": numbers, "javier": archive.javier,
+    data = {"tamano": size, "semilla": seed, "organizacion": archive.organization, "resumen": numbers,
+            "javier": archive.javier,
             "comunidades": sorted(c.name for c in archive.communities),
             "documentos": [_document(i) for i in archive.items],
             "casos": [vars(c) for c in archive.cases], "preguntas": [vars(q) for q in archive.questions]}

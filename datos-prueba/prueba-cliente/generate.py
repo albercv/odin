@@ -2,7 +2,7 @@
 """Genera el archivo de una empresa cliente ficticia para probar Odín desde cero (encargo 31), sin IA ni red.
 
 Uso:  python3 datos-prueba/prueba-cliente/generate.py --destino /ruta/nueva [--tamano completa|pequena]
-      [--mirador /ruta/del/caso-mirador] [--semilla 31]
+      [--organizacion ordenada|desordenada] [--mirador /ruta/del/caso-mirador] [--semilla 31]
 
 Escribe en el destino la carpeta que se sube («Archivo Administraciones Ribera») y, aparte, «verdad/» con la hoja de
 verdad y las preguntas. No sobrescribe nada: el destino no puede existir con contenido."""
@@ -36,6 +36,8 @@ def arguments(argv):
     parser.add_argument("--tamano", choices=("completa", "pequena"), default="completa")
     parser.add_argument("--mirador", type=Path, default=None, help="carpeta del caso Mirador (fuera de git)")
     parser.add_argument("--semilla", type=int, default=31)
+    parser.add_argument("--organizacion", choices=("ordenada", "desordenada"), default="ordenada",
+                        help="desordenada: documentos fuera de sitio, sueltos y con nombres genéricos")
     return parser.parse_args(argv)
 
 
@@ -80,7 +82,7 @@ def main(argv=None):
     import truth
     import write
     started = time.time()
-    archive = assemble.build_archive(ensure_archive(), args.mirador, args.tamano, args.semilla)
+    archive = assemble.build_archive(ensure_archive(), args.mirador, args.tamano, args.semilla, args.organizacion)
     print(f"Escribiendo {len(archive.items)} ficheros en {args.destino / UPLOAD_FOLDER}…")
     write.write_all(archive.items, args.destino / UPLOAD_FOLDER, args.semilla)
     numbers = truth.write_truth(archive, args.destino / "verdad", args.tamano, args.semilla)

@@ -102,3 +102,16 @@ def community(key, name, folder, minutes_text=""):
     rng = seeded("comunidad", key)
     units = units_from_minutes(minutes_text) or invented_units(rng, rng.randint(12, 28))
     return Community(key, name, folder, units, rng.choice(units).owner, f"H-0000{zlib.crc32(key.encode()) % 9000 + 1000}")
+
+
+SHORT_HEADS = {"Calle": "C/", "Avenida": "Avda.", "Residencial": "Res."}
+ADDRESS = re.compile(r"^(Calle|Avenida|Residencial)\s+(.*?)(?:\s+(\d.*))?$")
+
+
+def short_address(name):
+    """La dirección como la escribe un proveedor: «Calle Abeto 16» -> «C/ Abeto, 16»."""
+    match = ADDRESS.match(name)
+    if not match:
+        return name
+    head, street, number = match.groups()
+    return f"{SHORT_HEADS[head]} {street}" + (f", {number}" if number else "")
