@@ -39,6 +39,14 @@ def arguments(argv):
     return parser.parse_args(argv)
 
 
+def existing_ancestor(path):
+    """La carpeta más cercana que ya existe: el destino puede ser una ruta nueva de varios niveles."""
+    path = path.expanduser().absolute()
+    while not path.exists():
+        path = path.parent
+    return path
+
+
 def check(args):
     """Se niega antes de escribir nada si falta algo; devuelve los avisos que no impiden seguir."""
     if args.destino.exists() and any(args.destino.iterdir()):
@@ -46,7 +54,7 @@ def check(args):
     if importlib.util.find_spec("PIL") is None:
         raise SystemExit("Falta Pillow para los escaneos: usa un python que lo tenga (por ejemplo el del .venv del "
                          "repositorio OCR). No se ha escrito nada.")
-    free = shutil.disk_usage(args.destino.parent if not args.destino.exists() else args.destino).free
+    free = shutil.disk_usage(existing_ancestor(args.destino)).free
     if free < NEEDED_BYTES[args.tamano]:
         raise SystemExit(f"Hacen falta {NEEDED_BYTES[args.tamano] // 1024 ** 2} MB libres y hay {free // 1024 ** 2}. "
                          "No se ha escrito nada.")

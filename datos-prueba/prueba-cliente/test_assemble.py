@@ -39,6 +39,21 @@ def archive_folder():
     return ARCHIVE / "datos"
 
 
+class TestFullSizeLongDocuments(unittest.TestCase):
+    def test_full_plan_keeps_long_and_very_long_inside_their_ranges(self):
+        import sources
+        projects, documents, _ = sources.load_archive(archive_folder())
+        plan = assemble.PLANS["completa"]
+        communities = assemble.communities_of(projects, documents, plan)
+        items = assemble.long_items(communities, plan, 31)
+        sizes = Counter(i.size_class for i in items)
+        self.assertEqual((300, 150), (sizes["largo"], sizes["muy largo"]))
+        for item in items:
+            pages = item.expected_odin_pages if item.fmt == XLSX else item.file_pages
+            low, high = (30, 99) if item.size_class == "largo" else (150, 500)
+            self.assertTrue(low <= pages <= high, (item.path, pages))
+
+
 class TestSmallArchive(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -58,6 +73,12 @@ class TestSmallArchive(unittest.TestCase):
         formats = {i.real_format for i in self.archive.items}
         self.assertEqual((10, 4), (sizes["largo"], sizes["muy largo"]))
         self.assertTrue({TEXT_PDF, DOCX, XLSX, SCANNED_PDF, MIXED_PDF, "imagen", "foto", "txt", "eml"} <= formats)
+
+    def test_sizes_stay_inside_their_ranges(self):
+        for item in self.archive.items:
+            pages = item.expected_odin_pages if item.fmt == XLSX else item.file_pages
+            low, high = {"largo": (30, 99), "muy largo": (150, 500), "corto": (0, 29)}[item.size_class]
+            self.assertTrue(low <= pages <= high, (item.path, item.size_class, pages))
 
     def test_every_seeded_case_kind_is_there(self):
         kinds = {c.kind for c in self.archive.cases}
