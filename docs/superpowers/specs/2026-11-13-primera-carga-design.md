@@ -98,7 +98,7 @@ Va por encima de la V24 del encargo 13. Se renumera al integrar si hace falta (T
    - sin una lista confirmada no se proponen proyectos.
 5. **`ClassifyIntake`,** un trabajo periódico como el etiquetado, hace en cada documento `READY` y pendiente que aún no tiene propuestas:
    - `PROJECT` o `COMPANY_WIDE` con `ProjectRules`, con la carpeta como pista;
-   - si no encaja, `ProjectProposer` (el modelo local), con confianza `LOW` y solo si `ODIN_TAGGER_URL` está configurada;
+   - si no encaja, `ProjectProposer` (el modelo local), con confianza `LOW` y solo si `ODIN_TAGGER_URL` está configurada. No se le pregunta si las reglas o la carpeta ya dan algún candidato, así que nunca cambia ni sube una propuesta que viene de la carpeta;
    - `CASE_MARK` y el número de caso con `CaseFileRules`;
    - `SAME_AS_SCAN` y `SUPERSEDES` con `DuplicateFinder`, solo entre documentos del mismo proyecto propuesto;
    - `CASE_LINK`: un documento que cita el número de una ficha de caso del mismo proyecto, o la referencia de incidencia de una exportación.
@@ -115,7 +115,9 @@ Son las del estudio, con sus cifras sobre el archivo ficticio como mínimo de ac
   - gana el más largo: «Calle Olmo 24 (bloque 2)» frente a «Calle Olmo 24»;
   - pesa más lo que sale en la cabecera;
   - un solo proyecto da confianza `HIGH`; varios sin desempate dan `LOW` con todos los candidatos;
-  - una carpeta del cliente que se llame como un proyecto suma su señal (`FOLDER`), pero nunca contradice al texto en silencio: si no coinciden, la confianza es `LOW`.
+  - una carpeta del cliente que se llame como un proyecto suma su señal (`FOLDER`), pero nunca contradice al texto en silencio: si no coinciden, la confianza es `LOW`;
+  - **la carpeta, por sí sola, nunca da `HIGH` (D-129):** si el texto no nombra ningún proyecto de la lista, la propuesta que sale de la carpeta es `LOW`, con la carpeta como motivo. Un documento archivado en la carpeta de otra comunidad no puede quedar propuesto con confianza alta en ella;
+  - si el texto nombra varios proyectos sin desempate y la carpeta es uno de ellos, la carpeta desempata con `HIGH`. Está sin decidir si se queda así (encargo 32).
 - **Modelo local** (`ProjectProposer`):
   - recibe la lista confirmada y los primeros 2.000 caracteres;
   - responde con el nombre exacto de un proyecto o con «ninguno»; cualquier otra respuesta se descarta;
@@ -161,6 +163,7 @@ Rutas del administrador de la empresa, `/v1/admin/companies/{companyId}/intake-b
   4. parejas (escaneos y versiones);
   5. fichas y expedientes.
   - Cada grupo se despliega para ver sus documentos y motivos antes de confirmarlo.
+  - Un grupo de confianza `LOW` con proyecto también se confirma entero con «Confirmar grupo», y la API (`POST proposals/confirm`) no mira la confianza. Los grupos se forman por clase, proyecto y confianza, no por fuente: las propuestas que solo vienen de la carpeta van con las demás `LOW` de su proyecto. Está pendiente del propietario si esas se confirman una a una (D-129).
 
 ## 7. Qué sale del equipo, memoria y tiempo
 

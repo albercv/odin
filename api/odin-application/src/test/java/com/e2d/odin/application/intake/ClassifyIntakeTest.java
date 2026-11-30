@@ -202,6 +202,23 @@ class ClassifyIntakeTest {
     }
 
     @Test
+    void aProposalThatOnlyTheFolderSupportsIsLowAndTheModelIsNotAsked() {
+        confirmed(OLMO, olmoId);
+        confirmed(HAYA, hayaId);
+        pending("Calle Olmo 24/uno.pdf", "Un papel sin nombre de proyecto");
+        modelAnswer = Optional.of(HAYA);
+
+        classify(true).execute();
+
+        assertThat(proposals(ProposalKind.PROJECT)).singleElement().satisfies(p -> {
+            assertThat(p.targetProjectId()).contains(olmoId);
+            assertThat(p.confidence()).isEqualTo(ProposalConfidence.LOW);
+            assertThat(p.source()).isEqualTo(ProposalSource.FOLDER);
+        });
+        assertThat(asked).isEmpty();
+    }
+
+    @Test
     void theModelIsAskedOnlyWhenRulesDoNotGiveHighAndAnswersWithLowAndTheLiteralStartOfTheText() {
         confirmed(OLMO, olmoId);
         pending("a/uno.pdf", "Carta sin proyecto en el texto");
