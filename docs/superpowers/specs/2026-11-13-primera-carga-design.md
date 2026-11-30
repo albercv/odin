@@ -140,7 +140,7 @@ Rutas del administrador de la empresa, `/v1/admin/companies/{companyId}/intake-b
 | `GET` (el lote) | Estado, recuentos (subidos, ya estaban, en lectura, pendientes y por clase de propuesta) y avisos (sin lector OCR, sin modelo local) |
 | `GET project-candidates` · `POST project-candidates/confirm` | Lista de proyectos (D6) |
 | `GET proposals?kind=&confidence=&project=` | Propuestas agrupadas por proyecto y confianza, con el título y el motivo |
-| `POST proposals/confirm` `{proposalIds}` | Confirma un grupo, todo o nada |
+| `POST proposals/confirm` `{proposalIds}` | Confirma un grupo, todo o nada. Si incluye algo que ubica solo la carpeta, 400 y no confirma nada (D-129) |
 | `POST proposals/{id}/decide` `{decision, projectId?}` | Una a una: confirmar, corregir el proyecto, «de toda la empresa», «no lo sé» o rechazar |
 | `POST documents/{id}/withdraw` | Descarta, con el `WithdrawDocument` del encargo 13 |
 
@@ -163,7 +163,11 @@ Rutas del administrador de la empresa, `/v1/admin/companies/{companyId}/intake-b
   4. parejas (escaneos y versiones);
   5. fichas y expedientes.
   - Cada grupo se despliega para ver sus documentos y motivos antes de confirmarlo.
-  - Un grupo de confianza `LOW` con proyecto también se confirma entero con «Confirmar grupo», y la API (`POST proposals/confirm`) no mira la confianza. Los grupos se forman por clase, proyecto y confianza, no por fuente: las propuestas que solo vienen de la carpeta van con las demás `LOW` de su proyecto. Está pendiente del propietario si esas se confirman una a una (D-129).
+  - **Lo que ubica solo la carpeta se confirma uno a uno (D-129).** Son las propuestas de proyecto con fuente `FOLDER` y confianza `LOW`.
+    - La lista las agrupa aparte (`oneByOne`), aunque compartan proyecto y confianza con otras.
+    - El panel no enseña «Confirmar grupo» en ese grupo: avisa de que la carpeta es la única pista y cada documento se confirma en su fila (`decide`).
+    - La API lo impone por su cuenta: `POST proposals/confirm` responde 400, sin confirmar nada, si la petición incluye una de esas propuestas.
+    - El resto de grupos `LOW` (texto con varios proyectos, texto que contradice a la carpeta, modelo local) se confirma en bloque como antes.
 
 ## 7. Qué sale del equipo, memoria y tiempo
 
