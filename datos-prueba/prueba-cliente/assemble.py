@@ -140,10 +140,11 @@ def mirador_items(files):
 
 # ----------------------------------------------------------------------------------------- largos y muy largos
 def _long_target(rng, very_long, maximum):
+    """Páginas pedidas. El documento puede salir con una más (página forzada o la hoja «Aviso»): por eso 98 y 499."""
     if not very_long:
-        return rng.randint(30, 99)
-    band = rng.choices([(150, 230), (230, 350), (350, maximum)], [60, 30, 10])[0]
-    return rng.randint(band[0], max(band[0], min(band[1], maximum)))
+        return rng.randint(30, 98)
+    band = rng.choices([(150, 230), (230, 350), (350, min(maximum, 499))], [60, 30, 10])[0]
+    return rng.randint(band[0], max(band[0], min(band[1], maximum, 499)))
 
 
 def _long_kind(rng, target):

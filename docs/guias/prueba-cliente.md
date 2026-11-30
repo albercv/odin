@@ -12,7 +12,7 @@ Tu instalación (pila `odin`, puertos 8080, 8088 y 8090, entrada `odin` de Claud
 2. **Puertos 18080, 18088 y 18090.** Estaban libres el 2026-11-30. Las órdenes de la instalación (`primera-carga`, `datos-prueba-*`) se niegan si una pila que no es `odin` apunta a los tuyos (D-099).
 3. **Claude Desktop:** la prueba usa una entrada nueva, `odin-prueba`. No lances `make mcp-claude-desktop`: reescribe la entrada `odin`.
 
-**Lo que sí se comparte:** el puente del lector OCR (puerto 8077) y Ollama (11434) del Mac. Si tu prueba a medias está leyendo o etiquetando, las dos se turnan y van más lentas. El 2026-11-30 el puente no respondía en el 8077: arráncalo antes de la primera carga.
+**Lo que sí se comparte:** el puente del lector OCR (puerto 8077) y Ollama (11434) del Mac. Si tu prueba a medias está leyendo o etiquetando, las dos se turnan y van más lentas. El 2026-11-30 el puente no respondía en el 8077 y su arranque automático no estaba cargado: arráncalo antes de la primera carga (paso 4 bis).
 
 ## Qué versión se instala
 
@@ -27,7 +27,7 @@ Un cliente instalaría `main`. Hoy `main` va por detrás de `develop`: para prob
 ## Requisitos en el Mac
 
 - Docker Desktop en marcha. Las imágenes y los volúmenes de la prueba ocupan varios GB dentro de la máquina virtual de Docker: el 2026-11-30 Docker tenía 13 GB recuperables (`docker system df`).
-- **Disco del Mac:** el 2026-11-30 quedaban unos 11 GB libres (99 % usado). Los datos ocupan unos 390 MB y Odín guarda otra copia de los originales en su volumen. Haz sitio antes; no hay medida de cuánto ocupa la base con estos datos.
+- **Disco del Mac:** el 2026-11-30 quedaban unos 10 GB libres (99 % usado). Los datos ocupan unos 400 MB y Odín guarda otra copia de los originales en su volumen. Haz sitio antes; no hay medida de cuánto ocupa la base con estos datos.
 - Node 24 (el MCP de Claude Desktop) y el `python3` del equipo con Pillow (el generador). Los dos estaban el 2026-11-30.
 
 ## Paso 1. Generar el archivo de la empresa
@@ -39,7 +39,7 @@ cd /Users/albercv/Documents/personalProjects/odin/.worktrees/prueba-cliente
 python3 datos-prueba/prueba-cliente/generate.py --destino ~/OdinPruebaCliente/datos
 ```
 
-Tarda unos 3 minutos y deja dos carpetas:
+**Ya está hecho:** el CTO lo generó el 2026-11-30 en `~/OdinPruebaCliente/datos` con esta misma orden. Para generarlo otra vez, borra esa carpeta: la orden no sobrescribe nada. Tarda unos 3 minutos y deja dos carpetas:
 
 - `~/OdinPruebaCliente/datos/Archivo Administraciones Ribera`: lo que se sube. Unos 3.000 ficheros en carpetas como las de un despacho (`Comunidades/CP Calle Abeto 16/Actas/…`, `Escaneos sin clasificar`, `Correo`, `Descargas`…).
 - `~/OdinPruebaCliente/datos/verdad`: lo que no se sube. `verdad.md` (reparto y casos sembrados), `preguntas.md` (unas 50 preguntas con respuesta, documento y página), `verdad.json` (todo, fichero a fichero) y `comunidades.txt` (la lista de comunidades, como la exportaría un programa de gestión).
@@ -52,9 +52,9 @@ Para ensayar antes con unos 180 ficheros: `--tamano pequena --destino ~/OdinPrue
 
 | Formato | Ficheros |
 |---|---|
-| PDF con texto | 1.778 |
+| PDF con texto | 1.777 |
 | Word (.docx) | 321 |
-| PDF escaneado | 223 |
+| PDF escaneado | 224 |
 | Hoja de cálculo (.xlsx) | 155 |
 | Correo (.eml, texto) | 142 |
 | Texto (.txt) | 139 |
@@ -87,7 +87,7 @@ En `deploy/.env` cambia:
 | `ODIN_PANEL_ORIGIN` y `ODIN_PUBLIC_URL` | `http://127.0.0.1:18088` |
 | `ODIN_PANEL_PORT`, `ODIN_API_PORT`, `ODIN_MCP_PORT` | `18088`, `18080`, `18090` |
 | `ODIN_READER_URL` | `http://host.docker.internal:8077` |
-| `ODIN_READER_TOKEN` | El mismo que tiene tu `deploy/.env` (cópialo tú; no lo pegues en el chat) |
+| `ODIN_READER_TOKEN` | El mismo que tiene tu `deploy/.env`. Si está vacío, déjalo vacío: `make serve` y el arranque automático arrancan el puente sin token. Cópialo tú y no lo pegues en el chat |
 | `ODIN_TAGGER_URL` | `http://host.docker.internal:11434` (sin temas no se etiqueta nada; ver paso 4) |
 | `ODIN_TAGGER_WINDOW` | `always` para que no espere a la noche, o déjalo en `22:00-07:00` |
 
@@ -128,6 +128,28 @@ docker compose ls
 
 Sin temas no se etiqueta nada y la carga es mucho más corta. Con temas, Ollama lee **todo** el texto de cada documento en tramos de 6.000 caracteres, también los de 500 páginas: es la parte más larga de la carga (ver «Cuánto tarda»). Recomendación para la primera vuelta: sin temas. Si quieres probar el etiquetado, crea después unos pocos temas y mira cuánto avanza en una noche.
 
+## Paso 4 bis. Arrancar el lector OCR
+
+Sin el lector, los textos se leen y se clasifican igual, pero las 1.484 páginas escaneadas esperan en «pendiente de lector». Comprueba si responde:
+
+```
+curl -s http://127.0.0.1:8077/health
+```
+
+Si devuelve `{"status": "ok", …}`, ya está. Si no, arráncalo de una de estas dos maneras. Sirve a la vez a tu instalación y a la prueba, porque las dos lo llaman en el mismo puerto.
+
+- **A mano, mientras dure la carga:** en una terminal aparte, que se queda ocupada:
+
+  ```
+  cd /Users/albercv/Documents/personalProjects/OCR
+  make serve
+  ```
+
+  Escucha en `127.0.0.1:8077` con el modelo de 8 bits. Tarda en cargar el modelo: repite el `curl` hasta que responda. Se para con Ctrl+C.
+- **Con el arranque automático** (encargos 21 y 24): desde la copia de tu instalación, `make lector-arranque-instalar CONFIRMAR=ARRANQUE`. Deja un agente de `launchd` en `~/Library/LaunchAgents` que lo arranca al iniciar sesión y lo reinicia si se cuelga. Es un cambio fuera del proyecto: decídelo tú. Para ver cómo está, `make lector-arranque-estado`; para quitarlo, `make lector-arranque-quitar`.
+
+El puente lee como mucho 200 páginas por documento. El escaneo más largo de la prueba tiene 161.
+
 ## Paso 5. Primera carga
 
 ```
@@ -167,7 +189,7 @@ Comprueba la ruta de Node con `command -v node`. Abre Claude Desktop. En las con
 
 Con las clases de Odín de `ad74b1a7` (lectores, reglas de proyecto, duplicados y vínculos) sobre la carpeta completa, el 2026-11-30:
 
-- **Lectores (PDFBox y POI):** cada fichero se detecta con su formato y da las páginas que dice la verdad; las 606 comprobaciones de dato y de página pasan. Los escaneos no se pueden comprobar así: una página de un escaneo largo a 150 ppp se lee bien con Tesseract.
+- **Lectores (PDFBox y POI):** cada fichero se detecta con su formato y da las páginas que dice la verdad; las 605 comprobaciones de dato y de página pasan, salvo una que no se puede hacer sin OCR (su fuente es un escaneo). Los escaneos no se pueden comprobar así: una página de un escaneo largo a 150 ppp se lee bien con Tesseract.
 - **Buscar comunidades en los textos:** salen las 94 comunidades y 18 nombres sobrantes (paso 5).
 - **Versiones y vínculos**, solo con los textos y sin OCR:
   - pólizas en PDF y en Word: propuesta de versión y vínculo «sustituye»;
@@ -188,9 +210,9 @@ Cifras medidas en este Mac (M3 Max, 36 GB) en otras cargas; con estos datos **no
 
 | Fase | Volumen de esta carga | Medido antes | Estimación |
 |---|---|---|---|
-| Subida | 2.991 ficheros, unos 335 MB | 2.940 ficheros, 749 MB: 19 s (encargo 22) | Menos de un minuto |
-| Lectura de texto | unas 58.000 páginas de PDF con texto, Word y hojas (51.543 páginas en Odín) | Sin medida por página | No medido |
-| OCR | 1.417 páginas escaneadas | 4,2 s por página (encargo 22) y 13 s por página (instalación, 14-11) | De 1,7 a 5 horas |
+| Subida | 2.991 ficheros, unos 340 MB | 2.940 ficheros, 749 MB: 19 s (encargo 22) | Menos de un minuto |
+| Lectura de texto | unas 58.000 páginas de PDF con texto, Word y hojas (51.488 páginas en Odín) | Sin medida por página | No medido |
+| OCR | 1.484 páginas escaneadas | 4,2 s por página (encargo 22) y 13 s por página (instalación, 14-11) | De 1,7 a 5,4 horas |
 | Clasificación | unos 3.000 documentos, con textos de hasta 492 páginas | 376 a 401 s con 2.805 documentos cortos | No medido: los textos largos pesan más en la comparación de duplicados |
 | Etiquetado (solo con temas) | unos 16.400 tramos de 6.000 caracteres, sin contar Mirador | 2,7 a 3,3 s por documento corto, de 1 o 2 tramos (12-11) | Si cada tramo tardara 3 s, unas 14 horas; un tramo lleno no se ha medido |
 | Tu revisión | unos 95 grupos de comunidad, más los casos sembrados | 295 clics con 300 proyectos (encargo 22) | Depende de ti |
