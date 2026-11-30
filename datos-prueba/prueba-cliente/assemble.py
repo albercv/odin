@@ -1,6 +1,7 @@
 """Monta el archivo de la empresa cliente: el archivo ficticio pasado a formatos de cliente, Mirador tal cual,
 documentos largos y muy largos, relleno corto, fotos y casos sembrados. Devuelve los ficheros (Item) con su verdad."""
 import random
+import re
 from dataclasses import dataclass, field
 
 import long_documents
@@ -50,8 +51,13 @@ class Archive:
     plan: Plan = None
 
 
+SHORT_PREFIX = re.compile(r"^(?:Calle|Avenida|Residencial)\s+(?:del\s+|de la\s+|de\s+)?")
+
+
 def _folder_name(name, index):
-    return f"CP {name}" if index % 10 < 7 else f"{name.split(' ', 1)[-1]} (C-{index + 1:03d})"
+    """Siete de cada diez carpetas con el nombre entero («CP Calle Abeto 16»); el resto, con el código interno del
+    despacho y el nombre corto («C-007 Abeto 16»), que no da pista de comunidad a la primera carga."""
+    return f"CP {name}" if index % 10 < 7 else f"C-{index + 1:03d} {SHORT_PREFIX.sub('', name)}"
 
 
 def communities_of(projects, documents, plan):
@@ -313,7 +319,9 @@ def battery_questions(battery, base, plan):
         sources = [(by_origin[doc].path, _odin_page(by_origin[doc], page)) for doc, page in cited]
         answer = "No consta: debe decir que no lo encuentra." if q["abstener"] else (
             "Debe salir: " + "; ".join(f"«{c['ancla']}»" for c in q["citas_resueltas"]))
-        out.append(Question("Marta", q["pregunta"], answer, sources, q["tipo"], "", f"archivo ficticio {q['id']}"))
+        scanned = any(by_origin[doc].fmt == SCANNED_PDF for doc, _ in cited)
+        today = "La fuente es un escaneo: hace falta que el OCR la haya leído." if scanned else ""
+        out.append(Question("Marta", q["pregunta"], answer, sources, q["tipo"], today, f"archivo ficticio {q['id']}"))
     return out
 
 

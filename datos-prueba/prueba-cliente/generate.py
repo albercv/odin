@@ -18,16 +18,23 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 ARCHIVE = HERE.parent / "archivo-ficticio"
-MIRADOR = Path.home() / "Documents/personalProjects/odin/.worktrees/mirador/experimentos/2026-11-14-caso-mirador"
 UPLOAD_FOLDER = "Archivo Administraciones Ribera"
 NEEDED_BYTES = {"completa": 2 * 1024 ** 3, "pequena": 200 * 1024 ** 2}
+MIRADOR_IN_WORKTREE = ".worktrees/mirador/experimentos/2026-11-14-caso-mirador"  # fuera de git (encargo 14)
+
+
+def default_mirador():
+    """Mirador en la worktree `mirador` de la copia principal del repositorio, si existe."""
+    common = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            capture_output=True, text=True).stdout.strip()
+    return Path(common).parent / MIRADOR_IN_WORKTREE if common else HERE / MIRADOR_IN_WORKTREE
 
 
 def arguments(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--destino", type=Path, required=True)
     parser.add_argument("--tamano", choices=("completa", "pequena"), default="completa")
-    parser.add_argument("--mirador", type=Path, default=MIRADOR, help="carpeta del caso Mirador (fuera de git)")
+    parser.add_argument("--mirador", type=Path, default=None, help="carpeta del caso Mirador (fuera de git)")
     parser.add_argument("--semilla", type=int, default=31)
     return parser.parse_args(argv)
 
@@ -58,6 +65,7 @@ def ensure_archive():
 
 def main(argv=None):
     args = arguments(argv)
+    args.mirador = args.mirador or default_mirador()
     for warning in check(args):
         print("Aviso:", warning)
     import assemble
