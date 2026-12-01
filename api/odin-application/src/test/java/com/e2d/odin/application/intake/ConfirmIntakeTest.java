@@ -3,6 +3,7 @@ package com.e2d.odin.application.intake;
 import com.e2d.odin.application.fake.InMemoryAuditLog;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.e2d.odin.application.casefile.AddToCaseFiles;
 import com.e2d.odin.application.casefile.CaseFileAssignment;
@@ -128,6 +129,15 @@ class ConfirmIntakeTest {
 
     private IntakeProposal project(Document d, ProjectId in, ProposalConfidence confidence) {
         return propose(d, ProposalKind.PROJECT, confidence, Optional.of(in), Optional.empty(), Optional.empty());
+    }
+
+    /** Lo que propone la carpeta: LOW si el texto no nombra ningún proyecto, HIGH si desempata entre los del texto. */
+    private IntakeProposal byFolder(Document d, ProjectId in, ProposalConfidence confidence) {
+        IntakeProposal p = new IntakeProposal(ids.newId(), company, batch.id(), d.id(), ProposalKind.PROJECT,
+                Optional.of(in), Optional.empty(), Optional.empty(), confidence, ProposalSource.FOLDER, "Cliente",
+                DecisionState.PROPOSED, Optional.empty(), Optional.empty());
+        intake.save(p);
+        return p;
     }
 
     private IntakeProposal pair(Document d, ProposalKind kind, Document other) {
@@ -701,5 +711,57 @@ class ConfirmIntakeTest {
         }
         place(d, Optional.of(olmo), false);
         assertThatThrownBy(() -> open.execute(admin, company, batch.id(), d.id())).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void aDocumentPlacedOnlyByItsFolderIsNotConfirmedInBulkAndNothingElseInTheRequestIs() {
+        Document byText = pending("Acta");
+        Document byFolderOnly = pending("Carta");
+        IntakeProposal text = project(byText, olmo, ProposalConfidence.LOW);
+        IntakeProposal folder = byFolder(byFolderOnly, olmo, ProposalConfidence.LOW);
+
+        assertThatThrownBy(() -> confirm(text, folder)).isInstanceOf(ValidationException.class)
+                .hasMessageContaining("uno a uno");
+        assertThatThrownBy(() -> confirm(folder)).isInstanceOf(ValidationException.class);
+
+        assertThat(stored(byText).intakePending()).isTrue();
+        assertThat(stored(byFolderOnly).intakePending()).isTrue();
+        assertThat(stored(text).state()).isEqualTo(DecisionState.PROPOSED);
+        assertThat(stored(folder).state()).isEqualTo(DecisionState.PROPOSED);
+    }
+
+    @Test
+    void aDocumentPlacedOnlyByItsFolderIsConfirmedOnItsOwn() {
+        Document d = pending("Carta");
+        IntakeProposal p = byFolder(d, olmo, ProposalConfidence.LOW);
+
+        decide.execute(admin, company, batch.id(), p.id(), IntakeDecision.CONFIRM, Optional.empty());
+
+        assertThat(stored(d).projectId()).contains(olmo);
+        assertThat(stored(p).state()).isEqualTo(DecisionState.CONFIRMED);
+    }
+
+    @Test
+    void theFolderBreakingATieBetweenProjectsOfTheTextIsStillConfirmedInBulk() {
+        Document d = pending("Acta de dos");
+        IntakeProposal p = byFolder(d, olmo, ProposalConfidence.HIGH);
+
+        assertThat(confirm(p)).isEqualTo(1);
+        assertThat(stored(d).projectId()).contains(olmo);
+    }
+
+    @Test
+    void proposalsPlacedOnlyByTheFolderGetAGroupOfTheirOwnToBeConfirmedOneByOne() {
+        IntakeProposal text = project(pending("Acta"), olmo, ProposalConfidence.LOW);
+        IntakeProposal folder = byFolder(pending("Carta"), olmo, ProposalConfidence.LOW);
+        IntakeProposal tie = byFolder(pending("Acta de dos"), olmo, ProposalConfidence.HIGH);
+
+        List<IntakeProposalGroup> groups = list.execute(admin, company, batch.id(), ProposalFilter.none());
+
+        assertThat(groups).extracting(IntakeProposalGroup::confidence, IntakeProposalGroup::oneByOne,
+                g -> g.items().stream().map(i -> i.proposal().id()).toList())
+                .containsExactly(tuple(ProposalConfidence.HIGH, false, List.of(tie.id())),
+                        tuple(ProposalConfidence.LOW, false, List.of(text.id())),
+                        tuple(ProposalConfidence.LOW, true, List.of(folder.id())));
     }
 }

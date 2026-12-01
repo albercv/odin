@@ -6399,7 +6399,7 @@
       },
       "IntakeProposalGroup" : {
         "type" : "object",
-        "description" : "kind: PROJECT, COMPANY_WIDE, CASE_MARK, CASE_LINK, SAME_AS_SCAN o SUPERSEDES. confidence: HIGH o LOW. projectId: el proyecto propuesto, si la clase lo tiene.",
+        "description" : "kind: PROJECT, COMPANY_WIDE, CASE_MARK, CASE_LINK, SAME_AS_SCAN o SUPERSEDES. confidence: HIGH o LOW. projectId: el proyecto propuesto, si la clase lo tiene. oneByOne: el grupo de lo que ubica solo la carpeta; no se confirma en bloque (400), sino cada propuesta con decide (D-129).",
         "properties" : {
           "kind" : {
             "type" : "string"
@@ -6411,6 +6411,9 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "oneByOne" : {
+            "type" : "boolean"
+          },
           "proposals" : {
             "type" : "array",
             "items" : {
@@ -6418,7 +6421,7 @@
             }
           }
         },
-        "required" : [ "confidence", "kind", "proposals" ]
+        "required" : [ "confidence", "kind", "oneByOne", "proposals" ]
       },
       "IntakeProposalGroups" : {
         "type" : "object",

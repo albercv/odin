@@ -2435,12 +2435,13 @@ export interface components {
         OpenIntakeBatches: {
             batches: components["schemas"]["IntakeBatchSummary"][];
         };
-        /** @description kind: PROJECT, COMPANY_WIDE, CASE_MARK, CASE_LINK, SAME_AS_SCAN o SUPERSEDES. confidence: HIGH o LOW. projectId: el proyecto propuesto, si la clase lo tiene. */
+        /** @description kind: PROJECT, COMPANY_WIDE, CASE_MARK, CASE_LINK, SAME_AS_SCAN o SUPERSEDES. confidence: HIGH o LOW. projectId: el proyecto propuesto, si la clase lo tiene. oneByOne: el grupo de lo que ubica solo la carpeta; no se confirma en bloque (400), sino cada propuesta con decide (D-129). */
         IntakeProposalGroup: {
             kind: string;
             confidence: string;
             /** Format: uuid */
             projectId?: string;
+            oneByOne: boolean;
             proposals: components["schemas"]["IntakeProposalItem"][];
         };
         IntakeProposalGroups: {
