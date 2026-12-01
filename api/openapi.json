@@ -1,0 +1,6796 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "OpenAPI definition",
+    "version" : "v0"
+  },
+  "paths" : {
+    "/v1/admin/users/{userId}/password" : {
+      "put" : {
+        "tags" : [ "user-controller" ],
+        "operationId" : "setPassword",
+        "parameters" : [ {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetPassword"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/documents/{documentId}/withdrawal" : {
+      "put" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "withdraw",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "restore",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/documents/{documentId}/topics/{topicId}" : {
+      "put" : {
+        "tags" : [ "document-topic-controller" ],
+        "operationId" : "addTopic",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "topicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "document-topic-controller" ],
+        "operationId" : "removeTopic",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "topicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/documents/{documentId}/superseded-by" : {
+      "put" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "supersede",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SupersedeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "unsupersede",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/projects/{projectId}/members/{userId}" : {
+      "put" : {
+        "tags" : [ "project-member-controller" ],
+        "operationId" : "add",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "projectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "project-member-controller" ],
+        "operationId" : "remove",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "projectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/capabilities" : {
+      "put" : {
+        "tags" : [ "company-controller" ],
+        "operationId" : "capabilities",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Capabilities"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompanyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/audit-settings" : {
+      "get" : {
+        "tags" : [ "audit-settings-controller" ],
+        "operationId" : "get",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditSettingsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "audit-settings-controller" ],
+        "operationId" : "update",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateAuditSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditSettingsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/upload-links/{token}/documents" : {
+      "post" : {
+        "tags" : [ "access-link-controller" ],
+        "operationId" : "uploadByLink",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/similar-cases" : {
+      "post" : {
+        "tags" : [ "worker-controller" ],
+        "operationId" : "similarCases",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SimilarCasesRequestBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SimilarCasesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/setup" : {
+      "post" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "setup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Setup"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserRef"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/setup/admin-password" : {
+      "post" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "recoverAdmin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecoverAdmin"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/search" : {
+      "post" : {
+        "tags" : [ "worker-controller" ],
+        "operationId" : "search",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SearchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{projectId}/upload-links" : {
+      "post" : {
+        "tags" : [ "project-upload-controller" ],
+        "operationId" : "issueProjectUploadLink",
+        "parameters" : [ {
+          "name" : "projectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IssuedLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/documents/{documentId}/original-links" : {
+      "post" : {
+        "tags" : [ "worker-controller" ],
+        "operationId" : "originalLink",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OriginalLinkRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IssuedLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/citations/verify" : {
+      "post" : {
+        "tags" : [ "worker-controller" ],
+        "operationId" : "verify",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VerifyCitation"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Verification"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/citations/verify-batch" : {
+      "post" : {
+        "tags" : [ "worker-controller" ],
+        "operationId" : "verifyBatch",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VerifyCitations"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Verifications"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{caseId}/upload-links" : {
+      "post" : {
+        "tags" : [ "case-file-controller" ],
+        "operationId" : "uploadLink",
+        "parameters" : [ {
+          "name" : "caseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IssuedLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{caseId}/file/documents" : {
+      "post" : {
+        "tags" : [ "case-file-controller" ],
+        "operationId" : "add_1",
+        "parameters" : [ {
+          "name" : "caseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CaseFileDocumentsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CaseFileAdded"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cards" : {
+      "post" : {
+        "tags" : [ "worker-controller" ],
+        "operationId" : "saveCard",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveCard"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SavedCard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/session" : {
+      "post" : {
+        "tags" : [ "session-controller" ],
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Login"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserRef"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "session-controller" ],
+        "operationId" : "logout",
+        "parameters" : [ {
+          "name" : "odin_session",
+          "in" : "cookie",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Sesión cerrada"
+          }
+        }
+      }
+    },
+    "/v1/admin/group-admins" : {
+      "get" : {
+        "tags" : [ "group-admin-controller" ],
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GroupAdminView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "group-admin-controller" ],
+        "operationId" : "add_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddGroupAdmin"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupAdminAdded"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/documents/{documentId}/topics/retag" : {
+      "post" : {
+        "tags" : [ "document-topic-controller" ],
+        "operationId" : "retag",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        }
+      }
+    },
+    "/v1/admin/documents/{documentId}/retry" : {
+      "post" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "retry",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/document-links/{linkId}/dismiss" : {
+      "post" : {
+        "tags" : [ "admin-document-link-controller" ],
+        "operationId" : "dismiss",
+        "parameters" : [ {
+          "name" : "linkId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/document-links/{linkId}/confirm" : {
+      "post" : {
+        "tags" : [ "admin-document-link-controller" ],
+        "operationId" : "confirm",
+        "parameters" : [ {
+          "name" : "linkId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/companies" : {
+      "get" : {
+        "tags" : [ "company-controller" ],
+        "operationId" : "list_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CompanyView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "company-controller" ],
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewCompany"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompanyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/topics" : {
+      "get" : {
+        "tags" : [ "topic-controller" ],
+        "operationId" : "listTopics",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TopicView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "topic-controller" ],
+        "operationId" : "createTopic",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TopicRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TopicView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/projects" : {
+      "get" : {
+        "tags" : [ "company-controller" ],
+        "operationId" : "projects",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProjectView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "company-controller" ],
+        "operationId" : "createProject",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Name"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/members" : {
+      "get" : {
+        "tags" : [ "member-controller" ],
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MemberView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "member-controller" ],
+        "operationId" : "add_3",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddMember"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MemberAdded"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/members/{userId}/keys" : {
+      "get" : {
+        "tags" : [ "member-controller" ],
+        "operationId" : "keys",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/KeyView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "member-controller" ],
+        "operationId" : "issue",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KeyLabel"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IssuedKeyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches" : {
+      "get" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "openBatches",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpenIntakeBatches"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "start",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StartIntakeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeBatchView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/proposals/{proposalId}/decide" : {
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "decideProposal",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "proposalId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecideProposalRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DecidedProposal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/proposals/confirm" : {
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "confirmProposals",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmProposalsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConfirmedProposals"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/project-list/close" : {
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "closeProjectList",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeBatchView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/project-candidates/import" : {
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "importProjectList",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectCandidates"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/project-candidates/discover" : {
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "discoverProjects",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectCandidates"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/project-candidates/confirm" : {
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "confirmProjectCandidates",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmProjectCandidatesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectCandidates"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/files" : {
+      "get" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "knownFiles",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sha256",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KnownFiles"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "addFile",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "path",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Documento nuevo, pendiente de confirmar",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeFile"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "No se creó nada: ya estaba o se descartó en este lote",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeFile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/documents/{documentId}/withdraw" : {
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "discard",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/documents/{documentId}/place" : {
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "place",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlaceDocumentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/close" : {
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "closeBatch",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeBatchView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/close-upload" : {
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "closeUpload",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeBatchView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/documents" : {
+      "get" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        }, {
+          "name" : "withdrawn",
+          "in" : "query",
+          "description" : "Si es true, devuelve solo los documentos retirados (con su paginación)",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "description" : "Texto del título, sin mayúsculas ni acentos (hasta 100 caracteres)",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "upload",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "title",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "projectId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "caseDocument",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "caseId",
+          "in" : "query",
+          "description" : "Caso a cuyo expediente se añade el documento.",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Caso a cuyo expediente se añade el documento."
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Documento nuevo",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Upload"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "El mismo fichero ya estaba en la empresa (duplicate: true)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Upload"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/documents/case-marks" : {
+      "post" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "markCases",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CaseMarksRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CaseMarksResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/cases/{caseId}/file/documents" : {
+      "post" : {
+        "tags" : [ "admin-case-file-controller" ],
+        "operationId" : "add_4",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "caseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CaseFileDocumentsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CaseFileAdded"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/cards/{cardId}/review" : {
+      "post" : {
+        "tags" : [ "admin-card-controller" ],
+        "operationId" : "review",
+        "parameters" : [ {
+          "name" : "cardId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Review"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CardView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/activity/seal-check" : {
+      "post" : {
+        "tags" : [ "activity-controller" ],
+        "operationId" : "sealCheck",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SealCheck"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SealCheckView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/activity-keys" : {
+      "get" : {
+        "tags" : [ "activity-key-controller" ],
+        "operationId" : "current",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ActivityKeysView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "activity-key-controller" ],
+        "operationId" : "issue_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/IssueActivityKey"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IssuedActivityKeyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/users/{userId}" : {
+      "delete" : {
+        "tags" : [ "user-controller" ],
+        "operationId" : "delete",
+        "parameters" : [ {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "user-controller" ],
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateUser"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserRef"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/documents/{documentId}" : {
+      "get" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "update_2",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateDocumentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}" : {
+      "patch" : {
+        "tags" : [ "company-controller" ],
+        "operationId" : "update_3",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateCompany"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompanyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/topics/{topicId}" : {
+      "delete" : {
+        "tags" : [ "topic-controller" ],
+        "operationId" : "deleteTopic",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "topicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "topic-controller" ],
+        "operationId" : "updateTopic",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "topicId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TopicPatch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TopicView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/projects/{projectId}" : {
+      "delete" : {
+        "tags" : [ "company-controller" ],
+        "operationId" : "deleteProject",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "projectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "company-controller" ],
+        "operationId" : "updateProject",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "projectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateProject"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/members/{userId}" : {
+      "delete" : {
+        "tags" : [ "member-controller" ],
+        "operationId" : "remove_1",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "member-controller" ],
+        "operationId" : "update_4",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateMember"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MemberView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/upload-links/{token}" : {
+      "get" : {
+        "tags" : [ "access-link-controller" ],
+        "operationId" : "describeUploadLink",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadLinkInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/originals/{token}" : {
+      "get" : {
+        "tags" : [ "access-link-controller" ],
+        "operationId" : "openOriginalByLink",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me" : {
+      "get" : {
+        "tags" : [ "worker-controller" ],
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/questions" : {
+      "get" : {
+        "tags" : [ "worker-controller" ],
+        "operationId" : "myQuestions",
+        "parameters" : [ {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MyQuestionView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/cards" : {
+      "get" : {
+        "tags" : [ "worker-controller" ],
+        "operationId" : "myCards",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MyCardView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/health" : {
+      "get" : {
+        "tags" : [ "health-controller" ],
+        "operationId" : "health",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/documents" : {
+      "get" : {
+        "tags" : [ "worker-controller" ],
+        "operationId" : "documents",
+        "parameters" : [ {
+          "name" : "projectId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "topicId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "caseDocument",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkerDocumentView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/documents/{documentId}/pages/{pageNumber}" : {
+      "get" : {
+        "tags" : [ "worker-controller" ],
+        "operationId" : "page",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "pageNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{caseId}/file" : {
+      "get" : {
+        "tags" : [ "case-file-controller" ],
+        "operationId" : "file",
+        "parameters" : [ {
+          "name" : "caseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CaseFileResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{caseId}/file/text" : {
+      "get" : {
+        "tags" : [ "case-file-controller" ],
+        "operationId" : "text",
+        "parameters" : [ {
+          "name" : "caseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "cursor",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CaseFileTextResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/me" : {
+      "get" : {
+        "tags" : [ "session-controller" ],
+        "operationId" : "me_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminMe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/documents/{documentId}/topics" : {
+      "get" : {
+        "tags" : [ "document-topic-controller" ],
+        "operationId" : "documentTopics",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentTopicsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/documents/{documentId}/original" : {
+      "get" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "downloadOriginal",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/documents/{documentId}/context" : {
+      "get" : {
+        "tags" : [ "admin-document-link-controller" ],
+        "operationId" : "context",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DocumentContextView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/usage-stats" : {
+      "get" : {
+        "tags" : [ "usage-controller" ],
+        "operationId" : "usageStats",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "month",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UsageStatsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/tagging-status" : {
+      "get" : {
+        "tags" : [ "document-topic-controller" ],
+        "operationId" : "taggingStatus",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaggingStatusView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/projects/{projectId}/members" : {
+      "get" : {
+        "tags" : [ "project-member-controller" ],
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "projectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProjectMemberView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/members/{userId}/projects" : {
+      "get" : {
+        "tags" : [ "member-controller" ],
+        "operationId" : "projects_1",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProjectView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}" : {
+      "get" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeBatchView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/proposals" : {
+      "get" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "proposals",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "kind",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "confidence",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "project",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeProposalGroups"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/project-candidates" : {
+      "get" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "projectCandidates",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectCandidates"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/documents" : {
+      "get" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "unplacedDocuments",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "unplaced",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeDocuments"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/documents/{documentId}/original" : {
+      "get" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "original",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/gaps" : {
+      "get" : {
+        "tags" : [ "usage-controller" ],
+        "operationId" : "gaps",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "month",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GapsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/delivered-volume" : {
+      "get" : {
+        "tags" : [ "usage-controller" ],
+        "operationId" : "deliveredVolume",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "month",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveredVolumeView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/cases/{caseId}/file" : {
+      "get" : {
+        "tags" : [ "admin-case-file-controller" ],
+        "operationId" : "file_1",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "caseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CaseFileResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/cases/{caseId}/events" : {
+      "get" : {
+        "tags" : [ "admin-case-file-controller" ],
+        "operationId" : "events",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "caseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CaseFileEventView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/cards" : {
+      "get" : {
+        "tags" : [ "admin-card-controller" ],
+        "operationId" : "list_5",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "PENDING",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 10
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "description" : "Texto del título o del cuerpo, sin mayúsculas ni acentos (hasta 100 caracteres)",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CardPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/activity" : {
+      "get" : {
+        "tags" : [ "activity-controller" ],
+        "operationId" : "list_6",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "name" : "companyId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "projectId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "action",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "AUDIT_ENABLED", "AUDIT_DISABLED", "AUDIT_SETTINGS_UPDATED", "REAUTHENTICATION_FAILED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGOUT", "INSTALLATION_SET_UP", "ADMIN_PASSWORD_RECOVERED", "COMPANY_CREATED", "COMPANY_UPDATED", "COMPANY_CAPABILITIES_CHANGED", "GROUP_ADMIN_ADDED", "GROUP_ADMIN_REVOKED", "MEMBER_ADDED", "MEMBER_UPDATED", "MEMBER_REMOVED", "USER_UPDATED", "USER_DELETED", "PASSWORD_CHANGED", "ACCESS_KEY_ISSUED", "ACCESS_KEY_REVOKED", "PROJECT_CREATED", "PROJECT_UPDATED", "PROJECT_DELETED", "PROJECT_MEMBER_ADDED", "PROJECT_MEMBER_REMOVED", "DOCUMENT_UPLOADED", "DOCUMENT_RETRIED", "DOCUMENT_WITHDRAWN", "DOCUMENT_RESTORED", "DOCUMENT_SUPERSEDED", "DOCUMENT_SUPERSEDED_CLEARED", "DOCUMENT_LINK_CONFIRMED", "DOCUMENT_LINK_DISMISSED", "DOCUMENT_SCAN_UNLINKED", "DOCUMENT_CASE_MARK_CHANGED", "DOCUMENTS_CASE_MARK_CHANGED", "DOCUMENT_ORIGINAL_DOWNLOADED", "DOCUMENT_TOPIC_ADDED", "DOCUMENT_TOPIC_REMOVED", "DOCUMENT_RETAGGED", "TOPIC_CREATED", "TOPIC_UPDATED", "TOPIC_DELETED", "CARD_APPROVED", "CARD_CORRECTED", "CARD_REJECTED", "CASE_FILE_DOCUMENTS_ADDED", "CASE_FILE_DOCUMENT_REMOVED", "INTAKE_STARTED", "INTAKE_UPLOAD_CLOSED", "INTAKE_PROJECT_LIST_IMPORTED", "INTAKE_PROJECTS_DECIDED", "INTAKE_PROJECT_LIST_CLOSED", "INTAKE_PROPOSALS_CONFIRMED", "INTAKE_PROPOSAL_DECIDED", "INTAKE_DOCUMENT_DISCARDED", "INTAKE_DOCUMENT_PLACED", "INTAKE_CLOSED", "CARD_SAVED", "UPLOAD_LINK_ISSUED", "ORIGINAL_LINK_ISSUED", "ACTIVITY_EXPORTED", "CHAT_ENABLED", "CHAT_DISABLED", "ADMIN_CHAT_KEY_ISSUED", "ADMIN_CHAT_KEY_REVOKED", "CHAT_QUERY" ]
+          }
+        }, {
+          "name" : "actorUserId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "channel",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PANEL", "API", "CHAT", "CHAT_ADMIN", "SCRIPT", "SYSTEM" ]
+          }
+        }, {
+          "name" : "outcome",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DONE", "DENIED", "FAILED" ]
+          }
+        }, {
+          "name" : "cursor",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ActivityPageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/activity/integrity" : {
+      "get" : {
+        "tags" : [ "activity-controller" ],
+        "operationId" : "integrity",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ActivityIntegrityView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/activity.csv" : {
+      "get" : {
+        "tags" : [ "activity-controller" ],
+        "operationId" : "exportCsv",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "name" : "companyId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "projectId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "action",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "AUDIT_ENABLED", "AUDIT_DISABLED", "AUDIT_SETTINGS_UPDATED", "REAUTHENTICATION_FAILED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGOUT", "INSTALLATION_SET_UP", "ADMIN_PASSWORD_RECOVERED", "COMPANY_CREATED", "COMPANY_UPDATED", "COMPANY_CAPABILITIES_CHANGED", "GROUP_ADMIN_ADDED", "GROUP_ADMIN_REVOKED", "MEMBER_ADDED", "MEMBER_UPDATED", "MEMBER_REMOVED", "USER_UPDATED", "USER_DELETED", "PASSWORD_CHANGED", "ACCESS_KEY_ISSUED", "ACCESS_KEY_REVOKED", "PROJECT_CREATED", "PROJECT_UPDATED", "PROJECT_DELETED", "PROJECT_MEMBER_ADDED", "PROJECT_MEMBER_REMOVED", "DOCUMENT_UPLOADED", "DOCUMENT_RETRIED", "DOCUMENT_WITHDRAWN", "DOCUMENT_RESTORED", "DOCUMENT_SUPERSEDED", "DOCUMENT_SUPERSEDED_CLEARED", "DOCUMENT_LINK_CONFIRMED", "DOCUMENT_LINK_DISMISSED", "DOCUMENT_SCAN_UNLINKED", "DOCUMENT_CASE_MARK_CHANGED", "DOCUMENTS_CASE_MARK_CHANGED", "DOCUMENT_ORIGINAL_DOWNLOADED", "DOCUMENT_TOPIC_ADDED", "DOCUMENT_TOPIC_REMOVED", "DOCUMENT_RETAGGED", "TOPIC_CREATED", "TOPIC_UPDATED", "TOPIC_DELETED", "CARD_APPROVED", "CARD_CORRECTED", "CARD_REJECTED", "CASE_FILE_DOCUMENTS_ADDED", "CASE_FILE_DOCUMENT_REMOVED", "INTAKE_STARTED", "INTAKE_UPLOAD_CLOSED", "INTAKE_PROJECT_LIST_IMPORTED", "INTAKE_PROJECTS_DECIDED", "INTAKE_PROJECT_LIST_CLOSED", "INTAKE_PROPOSALS_CONFIRMED", "INTAKE_PROPOSAL_DECIDED", "INTAKE_DOCUMENT_DISCARDED", "INTAKE_DOCUMENT_PLACED", "INTAKE_CLOSED", "CARD_SAVED", "UPLOAD_LINK_ISSUED", "ORIGINAL_LINK_ISSUED", "ACTIVITY_EXPORTED", "CHAT_ENABLED", "CHAT_DISABLED", "ADMIN_CHAT_KEY_ISSUED", "ADMIN_CHAT_KEY_REVOKED", "CHAT_QUERY" ]
+          }
+        }, {
+          "name" : "actorUserId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "channel",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PANEL", "API", "CHAT", "CHAT_ADMIN", "SCRIPT", "SYSTEM" ]
+          }
+        }, {
+          "name" : "outcome",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DONE", "DENIED", "FAILED" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/activity" : {
+      "get" : {
+        "tags" : [ "chat-activity-controller" ],
+        "operationId" : "activity",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "name" : "companyId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "projectId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "action",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "AUDIT_ENABLED", "AUDIT_DISABLED", "AUDIT_SETTINGS_UPDATED", "REAUTHENTICATION_FAILED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGOUT", "INSTALLATION_SET_UP", "ADMIN_PASSWORD_RECOVERED", "COMPANY_CREATED", "COMPANY_UPDATED", "COMPANY_CAPABILITIES_CHANGED", "GROUP_ADMIN_ADDED", "GROUP_ADMIN_REVOKED", "MEMBER_ADDED", "MEMBER_UPDATED", "MEMBER_REMOVED", "USER_UPDATED", "USER_DELETED", "PASSWORD_CHANGED", "ACCESS_KEY_ISSUED", "ACCESS_KEY_REVOKED", "PROJECT_CREATED", "PROJECT_UPDATED", "PROJECT_DELETED", "PROJECT_MEMBER_ADDED", "PROJECT_MEMBER_REMOVED", "DOCUMENT_UPLOADED", "DOCUMENT_RETRIED", "DOCUMENT_WITHDRAWN", "DOCUMENT_RESTORED", "DOCUMENT_SUPERSEDED", "DOCUMENT_SUPERSEDED_CLEARED", "DOCUMENT_LINK_CONFIRMED", "DOCUMENT_LINK_DISMISSED", "DOCUMENT_SCAN_UNLINKED", "DOCUMENT_CASE_MARK_CHANGED", "DOCUMENTS_CASE_MARK_CHANGED", "DOCUMENT_ORIGINAL_DOWNLOADED", "DOCUMENT_TOPIC_ADDED", "DOCUMENT_TOPIC_REMOVED", "DOCUMENT_RETAGGED", "TOPIC_CREATED", "TOPIC_UPDATED", "TOPIC_DELETED", "CARD_APPROVED", "CARD_CORRECTED", "CARD_REJECTED", "CASE_FILE_DOCUMENTS_ADDED", "CASE_FILE_DOCUMENT_REMOVED", "INTAKE_STARTED", "INTAKE_UPLOAD_CLOSED", "INTAKE_PROJECT_LIST_IMPORTED", "INTAKE_PROJECTS_DECIDED", "INTAKE_PROJECT_LIST_CLOSED", "INTAKE_PROPOSALS_CONFIRMED", "INTAKE_PROPOSAL_DECIDED", "INTAKE_DOCUMENT_DISCARDED", "INTAKE_DOCUMENT_PLACED", "INTAKE_CLOSED", "CARD_SAVED", "UPLOAD_LINK_ISSUED", "ORIGINAL_LINK_ISSUED", "ACTIVITY_EXPORTED", "CHAT_ENABLED", "CHAT_DISABLED", "ADMIN_CHAT_KEY_ISSUED", "ADMIN_CHAT_KEY_REVOKED", "CHAT_QUERY" ]
+          }
+        }, {
+          "name" : "actorUserId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "channel",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PANEL", "API", "CHAT", "CHAT_ADMIN", "SCRIPT", "SYSTEM" ]
+          }
+        }, {
+          "name" : "outcome",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DONE", "DENIED", "FAILED" ]
+          }
+        }, {
+          "name" : "cursor",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ActivityPageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cases/{caseId}/file/documents/{documentId}" : {
+      "delete" : {
+        "tags" : [ "case-file-controller" ],
+        "operationId" : "remove_2",
+        "parameters" : [ {
+          "name" : "caseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/keys/{keyId}" : {
+      "delete" : {
+        "tags" : [ "user-controller" ],
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "name" : "keyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/group-admins/{userId}" : {
+      "delete" : {
+        "tags" : [ "group-admin-controller" ],
+        "operationId" : "revoke_1",
+        "parameters" : [ {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/documents/{documentId}/scan-of" : {
+      "delete" : {
+        "tags" : [ "admin-document-controller" ],
+        "operationId" : "unlinkScanCopy",
+        "parameters" : [ {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/cases/{caseId}/file/documents/{documentId}" : {
+      "delete" : {
+        "tags" : [ "admin-case-file-controller" ],
+        "operationId" : "remove_3",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "caseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "documentId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/v1/admin/activity-keys/{keyId}" : {
+      "delete" : {
+        "tags" : [ "activity-key-controller" ],
+        "operationId" : "revoke_2",
+        "parameters" : [ {
+          "name" : "keyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "SetPassword" : {
+        "type" : "object",
+        "properties" : {
+          "currentPassword" : {
+            "type" : "string"
+          },
+          "newPassword" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DocumentLink" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title" ]
+      },
+      "DocumentView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "companyId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "filename" : {
+            "type" : "string"
+          },
+          "format" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "failureReason" : {
+            "type" : "string"
+          },
+          "paginated" : {
+            "type" : "boolean"
+          },
+          "uploadedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "attemptCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "supersededBy" : {
+            "$ref" : "#/components/schemas/DocumentLink"
+          },
+          "supersededAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "pagesWithoutText" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "taggingStatus" : {
+            "type" : "string"
+          },
+          "topics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TopicLabelView"
+            }
+          },
+          "caseDocument" : {
+            "type" : "boolean"
+          },
+          "withdrawnAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "uploadedByName" : {
+            "type" : "string",
+            "description" : "Nombre de quien lo subió. Solo en el listado; nulo en el resto de respuestas, o si la persona ya no existe."
+          },
+          "scanOf" : {
+            "$ref" : "#/components/schemas/ScanLink",
+            "description" : "De quién es copia escaneada este documento. Solo en el listado y la ficha."
+          },
+          "scanCopies" : {
+            "type" : "array",
+            "description" : "Escaneos enlazados a este documento. Solo en el listado y la ficha; vacío en el resto.",
+            "items" : {
+              "$ref" : "#/components/schemas/ScanLink"
+            }
+          }
+        },
+        "required" : [ "attemptCount", "caseDocument", "companyId", "filename", "format", "id", "pagesWithoutText", "paginated", "scanCopies", "status", "title", "topics", "uploadedAt" ]
+      },
+      "ScanLink" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "documentId", "title" ]
+      },
+      "TopicLabelView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name", "source" ]
+      },
+      "SupersedeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "replacementId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "El documento que lo sustituye entero."
+          }
+        }
+      },
+      "Capabilities" : {
+        "type" : "object",
+        "properties" : {
+          "capabilities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "SEARCH_KNOWLEDGE", "SAVE_KNOWLEDGE_CARD", "SIMILAR_CASES", "CASE_FILES", "UPLOAD_DOCUMENTS" ]
+            },
+            "uniqueItems" : true
+          }
+        }
+      },
+      "CompanyView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "capabilities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "SEARCH_KNOWLEDGE", "SAVE_KNOWLEDGE_CARD", "SIMILAR_CASES", "CASE_FILES", "UPLOAD_DOCUMENTS" ]
+            },
+            "uniqueItems" : true
+          },
+          "codeReviewed" : {
+            "type" : "boolean"
+          },
+          "projectLabel" : {
+            "$ref" : "#/components/schemas/ProjectLabelView"
+          }
+        },
+        "required" : [ "capabilities", "code", "codeReviewed", "id", "name", "projectLabel" ]
+      },
+      "ProjectLabelView" : {
+        "type" : "object",
+        "properties" : {
+          "singular" : {
+            "type" : "string"
+          },
+          "plural" : {
+            "type" : "string"
+          },
+          "feminine" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "feminine", "plural", "singular" ]
+      },
+      "UpdateAuditSettings" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean",
+            "description" : "Enciende o apaga el registro de actividad."
+          },
+          "usagePolicyReference" : {
+            "type" : "string",
+            "description" : "Dónde está publicada la política de uso. Obligatorio para encender."
+          },
+          "chatEnabled" : {
+            "type" : "boolean",
+            "description" : "Permite o no la consulta del registro desde el chat."
+          },
+          "password" : {
+            "type" : "string",
+            "description" : "La contraseña actual del administrador, para volver a identificarse."
+          }
+        },
+        "required" : [ "chatEnabled", "enabled" ]
+      },
+      "AuditSettingsView" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "usagePolicyReference" : {
+            "type" : "string"
+          },
+          "chatEnabled" : {
+            "type" : "boolean"
+          },
+          "updatedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "chatEnabled", "enabled" ]
+      },
+      "UploadReceipt" : {
+        "type" : "object",
+        "properties" : {
+          "filename" : {
+            "type" : "string"
+          },
+          "duplicate" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "duplicate", "filename" ]
+      },
+      "SimilarCasesRequestBody" : {
+        "type" : "object",
+        "properties" : {
+          "queries" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "limit" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "CasePageView" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "number", "text" ]
+      },
+      "CorrectionView" : {
+        "type" : "object",
+        "properties" : {
+          "direction" : {
+            "type" : "string"
+          },
+          "relation" : {
+            "type" : "string"
+          },
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "evidencePage" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "evidenceQuote" : {
+            "type" : "string"
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "direction", "hidden", "relation" ]
+      },
+      "Replacement" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "documentId", "title" ]
+      },
+      "SimilarCaseView" : {
+        "type" : "object",
+        "properties" : {
+          "sourceType" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "addedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "pageCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CasePageView"
+            }
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "truncated" : {
+            "type" : "boolean"
+          },
+          "excerpt" : {
+            "type" : "string"
+          },
+          "origin" : {
+            "type" : "string"
+          },
+          "originLabel" : {
+            "type" : "string"
+          },
+          "superseded" : {
+            "type" : "boolean"
+          },
+          "replacement" : {
+            "$ref" : "#/components/schemas/Replacement"
+          },
+          "reviewStatus" : {
+            "type" : "string"
+          },
+          "corrections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CorrectionView"
+            }
+          }
+        },
+        "required" : [ "addedAt", "corrections", "excerpt", "origin", "pageCount", "pages", "sourceId", "sourceType", "superseded", "title", "truncated" ]
+      },
+      "SimilarCasesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "cases" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SimilarCaseView"
+            }
+          },
+          "noSource" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cases", "noSource" ]
+      },
+      "Setup" : {
+        "type" : "object",
+        "properties" : {
+          "setupToken" : {
+            "type" : "string"
+          },
+          "groupName" : {
+            "type" : "string"
+          },
+          "adminName" : {
+            "type" : "string"
+          },
+          "adminEmail" : {
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string"
+          }
+        }
+      },
+      "UserRef" : {
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "userId" ]
+      },
+      "RecoverAdmin" : {
+        "type" : "object",
+        "properties" : {
+          "setupToken" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "Obligatorio si hay más de un administrador del grupo."
+          },
+          "newPassword" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SearchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "queries" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "limit" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "caseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "HeadingView" : {
+        "type" : "object",
+        "properties" : {
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "page", "text" ]
+      },
+      "Hit" : {
+        "type" : "object",
+        "properties" : {
+          "sourceType" : {
+            "type" : "string"
+          },
+          "sourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "pageNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paginated" : {
+            "type" : "boolean"
+          },
+          "caseDocument" : {
+            "type" : "boolean"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "authorName" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "excerpt" : {
+            "type" : "string"
+          },
+          "rank" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "superseded" : {
+            "type" : "boolean"
+          },
+          "replacement" : {
+            "$ref" : "#/components/schemas/Replacement"
+          },
+          "reviewStatus" : {
+            "type" : "string"
+          },
+          "versions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VersionView"
+            }
+          },
+          "corrections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CorrectionView"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "authorName", "caseDocument", "corrections", "date", "excerpt", "incomplete", "paginated", "rank", "sourceId", "sourceType", "superseded", "title", "versions" ]
+      },
+      "LinkPhrase" : {
+        "type" : "object",
+        "properties" : {
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quote" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "page", "quote" ]
+      },
+      "MatchView" : {
+        "type" : "object",
+        "properties" : {
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "excerpt" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "excerpt", "page" ]
+      },
+      "SearchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Hit"
+            }
+          },
+          "noSource" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hits", "noSource" ]
+      },
+      "VersionView" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "current" : {
+            "type" : "boolean"
+          },
+          "link" : {
+            "$ref" : "#/components/schemas/LinkPhrase"
+          },
+          "heading" : {
+            "$ref" : "#/components/schemas/HeadingView"
+          },
+          "match" : {
+            "$ref" : "#/components/schemas/MatchView"
+          }
+        },
+        "required" : [ "current", "documentId", "title" ]
+      },
+      "IssuedLink" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "expiresAt", "url" ]
+      },
+      "OriginalLinkRequest" : {
+        "type" : "object",
+        "properties" : {
+          "page" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Página en la que abre el visor de PDF; si falta, abre por la primera."
+          }
+        }
+      },
+      "VerifyCitation" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "pageNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quote" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Verification" : {
+        "type" : "object",
+        "properties" : {
+          "verified" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "verified" ]
+      },
+      "VerifyCitations" : {
+        "type" : "object",
+        "properties" : {
+          "citations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VerifyCitation"
+            }
+          }
+        }
+      },
+      "VerificationResult" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "pageNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "verified" : {
+            "type" : "boolean"
+          },
+          "superseded" : {
+            "type" : "boolean"
+          },
+          "replacement" : {
+            "$ref" : "#/components/schemas/Replacement"
+          },
+          "corrected" : {
+            "type" : "boolean"
+          },
+          "corrections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CorrectionView"
+            }
+          }
+        },
+        "required" : [ "corrected", "corrections", "documentId", "pageNumber", "superseded", "verified" ]
+      },
+      "Verifications" : {
+        "type" : "object",
+        "properties" : {
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VerificationResult"
+            }
+          }
+        },
+        "required" : [ "results" ]
+      },
+      "CaseFileDocumentsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "documentIds" : {
+            "type" : "array",
+            "description" : "De 1 a 500 documentos que ya están en Odín.",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        },
+        "required" : [ "documentIds" ]
+      },
+      "CaseFileAdded" : {
+        "type" : "object",
+        "properties" : {
+          "added" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "added" ]
+      },
+      "SaveCard" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "SavedCard" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "message", "status" ]
+      },
+      "Login" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AddGroupAdmin" : {
+        "type" : "object",
+        "properties" : {
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "Obligatorio: es la puerta al panel."
+          },
+          "password" : {
+            "type" : "string",
+            "description" : "Solo hace falta si la persona no tiene ya contraseña."
+          }
+        }
+      },
+      "GroupAdminAdded" : {
+        "type" : "object",
+        "properties" : {
+          "admin" : {
+            "$ref" : "#/components/schemas/GroupAdminView"
+          },
+          "alreadyExisted" : {
+            "type" : "boolean"
+          },
+          "keptPassword" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "admin", "alreadyExisted", "keptPassword" ]
+      },
+      "GroupAdminView" : {
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "personCode" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "active", "displayName", "firstName", "personCode", "userId" ]
+      },
+      "NewCompany" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string",
+            "description" : "De 2 a 6 letras mayúsculas o cifras; único en el grupo."
+          }
+        }
+      },
+      "TopicRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "definition" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TopicView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "definition" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "definition", "id", "name" ]
+      },
+      "Name" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ProjectView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "companyId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "restricted" : {
+            "type" : "boolean"
+          },
+          "memberCount" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Solo en la lista de proyectos de la empresa."
+          }
+        },
+        "required" : [ "companyId", "id", "name", "restricted" ]
+      },
+      "AddMember" : {
+        "type" : "object",
+        "properties" : {
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "GROUP_ADMIN", "COMPANY_ADMIN", "WORKER" ]
+            },
+            "uniqueItems" : true
+          },
+          "password" : {
+            "type" : "string"
+          },
+          "projectIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "uniqueItems" : true
+          }
+        }
+      },
+      "MemberAdded" : {
+        "type" : "object",
+        "properties" : {
+          "member" : {
+            "$ref" : "#/components/schemas/MemberView"
+          },
+          "alreadyExisted" : {
+            "type" : "boolean"
+          },
+          "keptPassword" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "alreadyExisted", "keptPassword", "member" ]
+      },
+      "MemberView" : {
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "personCode" : {
+            "type" : "string"
+          },
+          "memberCode" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "GROUP_ADMIN", "COMPANY_ADMIN", "WORKER" ]
+            },
+            "uniqueItems" : true
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "personActive" : {
+            "type" : "boolean"
+          },
+          "hasPassword" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "active", "displayName", "firstName", "hasPassword", "memberCode", "personActive", "personCode", "roles", "userId" ]
+      },
+      "KeyLabel" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          }
+        }
+      },
+      "IssuedKeyView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "prefix" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "key", "prefix" ]
+      },
+      "StartIntakeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "channel" : {
+            "type" : "string",
+            "description" : "Quién sube: el comando de la IA o el panel.",
+            "enum" : [ "COMMAND", "PANEL" ]
+          }
+        },
+        "required" : [ "channel" ]
+      },
+      "IntakeBatchView" : {
+        "type" : "object",
+        "description" : "uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista de proyectos por terminada; sin ella no se clasifica.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "companyId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "channel" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "closedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "uploaded" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reading" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "alreadyThere" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "discarded" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/IntakeWarningView"
+            }
+          },
+          "proposed" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "unplaced" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "toDecide" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "projectListClosedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "alreadyThere", "channel", "companyId", "createdAt", "discarded", "id", "pending", "proposed", "reading", "state", "toDecide", "unplaced", "uploaded", "warnings" ]
+      },
+      "IntakeWarningView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "message" ]
+      },
+      "DecideProposalRequest" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string",
+            "description" : "CONFIRM la confirma, CORRECT_PROJECT la lleva a otro proyecto (projectId), COMPANY_WIDE deja el documento sin proyecto para toda la empresa, DONT_KNOW lo deja pendiente y oculto, REJECT la rechaza.",
+            "enum" : [ "CONFIRM", "CORRECT_PROJECT", "COMPANY_WIDE", "DONT_KNOW", "REJECT" ]
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Solo con CORRECT_PROJECT: el proyecto de la empresa al que va el documento."
+          }
+        },
+        "required" : [ "decision" ]
+      },
+      "DecidedProposal" : {
+        "type" : "object",
+        "description" : "state: PROPOSED, CONFIRMED, REJECTED o DONT_KNOW («no lo sé»: sigue abierta y se puede decidir después). decidedBy y decidedAt: quién y cuándo, si está decidida o con «no lo sé».",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "decidedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "id", "state" ]
+      },
+      "ConfirmProposalsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "proposalIds" : {
+            "type" : "array",
+            "description" : "De 1 a 500 propuestas del lote, todo o nada.",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        },
+        "required" : [ "proposalIds" ]
+      },
+      "ConfirmedProposals" : {
+        "type" : "object",
+        "properties" : {
+          "confirmed" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "confirmed" ]
+      },
+      "ProjectCandidateView" : {
+        "type" : "object",
+        "description" : "origin: IMPORTED (de la lista del cliente) o DISCOVERED (de los textos). state: PROPOSED, CONFIRMED o REJECTED. projectId: el proyecto creado o al que se unió, si está confirmado.",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "origin" : {
+            "type" : "string"
+          },
+          "documentCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "documentCount", "name", "origin", "state" ]
+      },
+      "ProjectCandidates" : {
+        "type" : "object",
+        "properties" : {
+          "candidates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectCandidateView"
+            }
+          }
+        },
+        "required" : [ "candidates" ]
+      },
+      "ConfirmProjectCandidatesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "decisions" : {
+            "type" : "array",
+            "description" : "De 1 a 500 decisiones, todo o nada.",
+            "items" : {
+              "$ref" : "#/components/schemas/ProjectDecisionRequest"
+            }
+          }
+        },
+        "required" : [ "decisions" ]
+      },
+      "ProjectDecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Nombre del candidato, tal como sale en la lista."
+          },
+          "decision" : {
+            "type" : "string",
+            "description" : "CREATE crea el proyecto, MERGE lo une a uno que ya existe (projectId), REJECT lo rechaza.",
+            "enum" : [ "CREATE", "MERGE", "REJECT" ]
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Solo con MERGE: el proyecto de la empresa al que se une."
+          }
+        },
+        "required" : [ "decision", "name" ]
+      },
+      "IntakeFile" : {
+        "type" : "object",
+        "description" : "outcome: CREATED, ALREADY_THERE (la huella ya estaba) o DISCARDED_IN_BATCH (se descartó en este lote).",
+        "properties" : {
+          "outcome" : {
+            "type" : "string"
+          },
+          "document" : {
+            "$ref" : "#/components/schemas/DocumentView"
+          }
+        },
+        "required" : [ "document", "outcome" ]
+      },
+      "PlaceDocumentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "El proyecto de la empresa al que va el documento. Exactamente uno de projectId o companyWide."
+          },
+          "companyWide" : {
+            "type" : "boolean",
+            "description" : "Verdadero: sin proyecto, visible para toda la empresa. Exactamente uno de projectId o companyWide."
+          }
+        }
+      },
+      "Upload" : {
+        "type" : "object",
+        "properties" : {
+          "document" : {
+            "$ref" : "#/components/schemas/DocumentView"
+          },
+          "duplicate" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "document", "duplicate" ]
+      },
+      "CaseMarksRequest" : {
+        "type" : "object",
+        "properties" : {
+          "documentIds" : {
+            "type" : "array",
+            "description" : "De 1 a 500 documentos de la empresa.",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "caseDocument" : {
+            "type" : "boolean",
+            "description" : "Verdadero para marcarlos como casos, falso para quitar la marca."
+          }
+        },
+        "required" : [ "caseDocument", "documentIds" ]
+      },
+      "CaseMarksResult" : {
+        "type" : "object",
+        "properties" : {
+          "updated" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "updated" ]
+      },
+      "Review" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string",
+            "enum" : [ "APPROVE", "CORRECT", "REJECT" ]
+          },
+          "correctedBody" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CardView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "companyId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "originalBody" : {
+            "type" : "string"
+          },
+          "authorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "review" : {
+            "$ref" : "#/components/schemas/ReviewView"
+          }
+        },
+        "required" : [ "authorId", "body", "companyId", "createdAt", "id", "status", "title" ]
+      },
+      "ReviewView" : {
+        "type" : "object",
+        "properties" : {
+          "reviewerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decision" : {
+            "type" : "string"
+          },
+          "reviewedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "decision", "reviewedAt", "reviewerId" ]
+      },
+      "SealCheck" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "El id de la cabeza guardada como sello."
+          },
+          "hash" : {
+            "type" : "string",
+            "description" : "La huella de ese eslabón guardada como sello."
+          }
+        }
+      },
+      "SealCheckView" : {
+        "type" : "object",
+        "properties" : {
+          "matches" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "matches" ]
+      },
+      "IssueActivityKey" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "description" : "La contraseña actual del administrador."
+          },
+          "companyId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "Empresa de la clave. Ausente para el administrador del grupo; el de empresa puede omitirla si administra una sola."
+          }
+        }
+      },
+      "IssuedActivityKeyView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "prefix" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string",
+            "description" : "Se muestra una sola vez; no se guarda."
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "expiresAt", "id", "prefix", "token" ]
+      },
+      "UpdateUser" : {
+        "type" : "object",
+        "properties" : {
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "Cadena vacía: quita el correo de un trabajador. Ausente o null: no cambia."
+          },
+          "active" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "UpdateDocumentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "caseDocument" : {
+            "type" : "boolean",
+            "description" : "Si el documento es la ficha de un caso resuelto."
+          }
+        },
+        "required" : [ "caseDocument" ]
+      },
+      "ProjectLabelBody" : {
+        "type" : "object",
+        "properties" : {
+          "singular" : {
+            "type" : "string"
+          },
+          "plural" : {
+            "type" : "string"
+          },
+          "feminine" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "UpdateCompany" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string",
+            "description" : "Solo lo cambia el administrador del grupo."
+          },
+          "projectLabel" : {
+            "$ref" : "#/components/schemas/ProjectLabelBody",
+            "description" : "Cómo llama la empresa a sus proyectos; si no se envía, no cambia."
+          }
+        }
+      },
+      "TopicPatch" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "definition" : {
+            "type" : "string"
+          }
+        }
+      },
+      "UpdateProject" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "restricted" : {
+            "type" : "boolean",
+            "description" : "Verdadero: solo lo ven sus miembros. Falso: visible para toda la empresa."
+          }
+        }
+      },
+      "UpdateMember" : {
+        "type" : "object",
+        "properties" : {
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "GROUP_ADMIN", "COMPANY_ADMIN", "WORKER" ]
+            },
+            "uniqueItems" : true
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "password" : {
+            "type" : "string"
+          }
+        }
+      },
+      "UploadLinkInfo" : {
+        "type" : "object",
+        "properties" : {
+          "target" : {
+            "type" : "string",
+            "enum" : [ "CASE", "PROJECT" ]
+          },
+          "caseTitle" : {
+            "type" : "string"
+          },
+          "projectName" : {
+            "type" : "string"
+          },
+          "projectLabel" : {
+            "$ref" : "#/components/schemas/ProjectLabelView"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "expiresAt", "projectLabel", "projectName", "target" ]
+      },
+      "Me" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "description" : "WORKER con la clave del trabajador; ADMIN_CHAT con la del administrador para el chat (sin capacidades, proyectos ni temas)."
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "GROUP_ADMIN", "COMPANY_ADMIN", "WORKER" ]
+          },
+          "company" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/MeCompany",
+            "description" : "Nulo con una clave de ámbito de grupo."
+          },
+          "projects" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MeProject"
+            }
+          },
+          "topics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TopicView"
+            }
+          },
+          "tagging" : {
+            "$ref" : "#/components/schemas/MeTagging"
+          }
+        },
+        "required" : [ "displayName", "kind", "projects", "role", "tagging", "topics", "userId" ]
+      },
+      "MeCompany" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "capabilities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "SEARCH_KNOWLEDGE", "SAVE_KNOWLEDGE_CARD", "SIMILAR_CASES", "CASE_FILES", "UPLOAD_DOCUMENTS" ]
+            },
+            "uniqueItems" : true
+          },
+          "projectLabel" : {
+            "$ref" : "#/components/schemas/ProjectLabelView"
+          }
+        },
+        "required" : [ "capabilities", "id", "name", "projectLabel" ]
+      },
+      "MeProject" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "MeTagging" : {
+        "type" : "object",
+        "properties" : {
+          "pendingDocuments" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "pendingDocuments" ]
+      },
+      "MyQuestionView" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "hitCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "askedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "askedAt", "hitCount", "kind", "text" ]
+      },
+      "MyCardView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "originalBody" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "review" : {
+            "$ref" : "#/components/schemas/MyReviewView"
+          }
+        },
+        "required" : [ "body", "createdAt", "id", "status", "title" ]
+      },
+      "MyReviewView" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "reviewedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "decision", "reviewedAt" ]
+      },
+      "Health" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "WorkerDocumentView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "filename" : {
+            "type" : "string"
+          },
+          "format" : {
+            "type" : "string"
+          },
+          "paginated" : {
+            "type" : "boolean"
+          },
+          "uploadedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "superseded" : {
+            "type" : "boolean"
+          },
+          "replacement" : {
+            "$ref" : "#/components/schemas/Replacement"
+          },
+          "topics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TopicLabelView"
+            }
+          },
+          "caseDocument" : {
+            "type" : "boolean"
+          },
+          "scanCopies" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ScanLink"
+            }
+          },
+          "corrected" : {
+            "type" : "boolean"
+          },
+          "correctionCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "caseDocument", "corrected", "correctionCount", "filename", "format", "id", "paginated", "scanCopies", "superseded", "title", "topics", "uploadedAt" ]
+      },
+      "Page" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "pageNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paginated" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "superseded" : {
+            "type" : "boolean"
+          },
+          "replacement" : {
+            "$ref" : "#/components/schemas/Replacement"
+          },
+          "readerName" : {
+            "type" : "string"
+          },
+          "versions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VersionView"
+            }
+          },
+          "corrections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CorrectionView"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "corrections", "documentId", "incomplete", "pageNumber", "paginated", "readerName", "superseded", "text", "title", "versions" ]
+      },
+      "CaseFileDocumentView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "filename" : {
+            "type" : "string"
+          },
+          "format" : {
+            "type" : "string"
+          },
+          "paginated" : {
+            "type" : "boolean"
+          },
+          "pageCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "uploadedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "uploadedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "superseded" : {
+            "type" : "boolean"
+          },
+          "replacement" : {
+            "$ref" : "#/components/schemas/Replacement"
+          },
+          "addedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "addedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "uploadedByName" : {
+            "type" : "string"
+          },
+          "addedByName" : {
+            "type" : "string"
+          },
+          "scanOf" : {
+            "$ref" : "#/components/schemas/ScanLink"
+          },
+          "scanCopies" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ScanLink"
+            }
+          },
+          "corrections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CorrectionView"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "corrections", "filename", "format", "id", "incomplete", "pageCount", "paginated", "scanCopies", "status", "superseded", "title", "uploadedAt", "uploadedBy" ]
+      },
+      "CaseFileResponse" : {
+        "type" : "object",
+        "properties" : {
+          "caseDocument" : {
+            "$ref" : "#/components/schemas/CaseFileDocumentView"
+          },
+          "documents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CaseFileDocumentView"
+            }
+          },
+          "pendingDocuments" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unreadableDocuments" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "caseDocument", "documents", "pendingDocuments", "unreadableDocuments" ]
+      },
+      "CaseFileTextDocumentView" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "superseded" : {
+            "type" : "boolean"
+          },
+          "replacement" : {
+            "$ref" : "#/components/schemas/Replacement"
+          },
+          "corrections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CorrectionView"
+            }
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "corrections", "documentId", "incomplete", "superseded" ]
+      },
+      "CaseFileTextPageView" : {
+        "type" : "object",
+        "properties" : {
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "pageNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "unread" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "documentId", "pageNumber", "text", "title", "unread" ]
+      },
+      "CaseFileTextResponse" : {
+        "type" : "object",
+        "properties" : {
+          "pages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CaseFileTextPageView"
+            }
+          },
+          "nextCursor" : {
+            "type" : "string"
+          },
+          "complete" : {
+            "type" : "boolean"
+          },
+          "documentsRead" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "documentsTotal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pagesRead" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pagesTotal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pendingDocuments" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unreadableDocuments" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "documents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CaseFileTextDocumentView"
+            }
+          }
+        },
+        "required" : [ "complete", "documents", "documentsRead", "documentsTotal", "pages", "pagesRead", "pagesTotal", "pendingDocuments", "unreadableDocuments" ]
+      },
+      "AdminMe" : {
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "personCode" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "GROUP_ADMIN", "COMPANY_ADMIN", "WORKER" ]
+          },
+          "companyId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "companies" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CompanyRef"
+            }
+          },
+          "scannedDocumentsSupported" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "companies", "displayName", "firstName", "personCode", "role", "scannedDocumentsSupported", "userId" ]
+      },
+      "CompanyRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "codeReviewed" : {
+            "type" : "boolean"
+          },
+          "projectLabel" : {
+            "$ref" : "#/components/schemas/ProjectLabelView"
+          }
+        },
+        "required" : [ "code", "codeReviewed", "id", "name", "projectLabel" ]
+      },
+      "DocumentTopicView" : {
+        "type" : "object",
+        "properties" : {
+          "topicId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "taggerVersion" : {
+            "type" : "string"
+          },
+          "decidedByName" : {
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "name", "source", "state", "topicId" ]
+      },
+      "DocumentTopicsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "topics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentTopicView"
+            }
+          },
+          "tagging" : {
+            "$ref" : "#/components/schemas/TaggingInfo"
+          }
+        },
+        "required" : [ "topics" ]
+      },
+      "TaggingInfo" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "topicListVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failureReason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status", "topicListVersion" ]
+      },
+      "DocumentContextView" : {
+        "type" : "object",
+        "properties" : {
+          "versions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VersionView"
+            }
+          },
+          "links" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentLinkView"
+            }
+          }
+        },
+        "required" : [ "links", "versions" ]
+      },
+      "DocumentLinkView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "direction" : {
+            "type" : "string"
+          },
+          "relation" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "origin" : {
+            "type" : "string"
+          },
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "citedIdentifier" : {
+            "type" : "string"
+          },
+          "evidencePage" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "evidenceQuote" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "citedIdentifier", "direction", "evidencePage", "evidenceQuote", "id", "origin", "relation", "status" ]
+      },
+      "CardCountsView" : {
+        "type" : "object",
+        "properties" : {
+          "saved" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "approved" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "corrected" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rejected" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "withheld" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "pending", "saved", "withheld" ]
+      },
+      "CompanyUsageView" : {
+        "type" : "object",
+        "properties" : {
+          "questions" : {
+            "$ref" : "#/components/schemas/QuestionCountsView"
+          },
+          "questionsWithoutResults" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cards" : {
+            "$ref" : "#/components/schemas/CardCountsView"
+          },
+          "documents" : {
+            "$ref" : "#/components/schemas/DocumentCountsView"
+          },
+          "tagging" : {
+            "$ref" : "#/components/schemas/TaggingCountsView"
+          }
+        },
+        "required" : [ "cards", "documents", "questions", "questionsWithoutResults" ]
+      },
+      "DocumentCountsView" : {
+        "type" : "object",
+        "properties" : {
+          "uploaded" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "ready" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "waitingForReader" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "failed", "ready", "uploaded", "waitingForReader" ]
+      },
+      "PersonUsageView" : {
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "memberCode" : {
+            "type" : "string"
+          },
+          "questions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cardsSaved" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "cardsSaved", "displayName", "questions" ]
+      },
+      "QuestionCountsView" : {
+        "type" : "object",
+        "properties" : {
+          "search" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "similarCases" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "search", "similarCases" ]
+      },
+      "TaggingCountsView" : {
+        "type" : "object",
+        "properties" : {
+          "tagged" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pending" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "pending", "tagged" ]
+      },
+      "UsageStatsView" : {
+        "type" : "object",
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "company" : {
+            "$ref" : "#/components/schemas/CompanyUsageView"
+          },
+          "people" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PersonUsageView"
+            }
+          }
+        },
+        "required" : [ "company", "month", "people" ]
+      },
+      "TaggingStatusView" : {
+        "type" : "object",
+        "properties" : {
+          "pendingDocuments" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "oldestPendingSince" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "window" : {
+            "$ref" : "#/components/schemas/TaggingWindowView"
+          },
+          "timezone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "pendingDocuments", "timezone", "window" ]
+      },
+      "TaggingWindowView" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string"
+          },
+          "to" : {
+            "type" : "string"
+          },
+          "always" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "always" ]
+      },
+      "ProjectMemberView" : {
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "displayName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "userId" ]
+      },
+      "KeyView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "prefix" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "revokedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "createdAt", "id", "label", "prefix" ]
+      },
+      "IntakeBatchSummary" : {
+        "type" : "object",
+        "description" : "Un lote sin cerrar o cerrado con documentos sin ubicar. state: OPEN, READING, IN_REVIEW o CLOSED; channel: COMMAND o PANEL.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "channel" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "channel", "createdAt", "id", "state" ]
+      },
+      "OpenIntakeBatches" : {
+        "type" : "object",
+        "description" : "Los lotes de la empresa que no están cerrados y los cerrados con documentos sin ubicar, el más reciente primero.",
+        "properties" : {
+          "batches" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/IntakeBatchSummary"
+            }
+          }
+        },
+        "required" : [ "batches" ]
+      },
+      "IntakeProposalGroup" : {
+        "type" : "object",
+        "description" : "kind: PROJECT, COMPANY_WIDE, CASE_MARK, CASE_LINK, SAME_AS_SCAN o SUPERSEDES. confidence: HIGH o LOW. projectId: el proyecto propuesto, si la clase lo tiene. oneByOne: el grupo de lo que ubica solo la carpeta; no se confirma en bloque (400), sino cada propuesta con decide (D-129).",
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "confidence" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "oneByOne" : {
+            "type" : "boolean"
+          },
+          "proposals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/IntakeProposalItem"
+            }
+          }
+        },
+        "required" : [ "confidence", "kind", "oneByOne", "proposals" ]
+      },
+      "IntakeProposalGroups" : {
+        "type" : "object",
+        "properties" : {
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/IntakeProposalGroup"
+            }
+          }
+        },
+        "required" : [ "groups" ]
+      },
+      "IntakeProposalItem" : {
+        "type" : "object",
+        "description" : "Una propuesta por decidir, con el título de su documento y la cita literal que la motiva. targetDocumentId: el otro documento de una pareja o la ficha de un enlace, y targetTitle su título (de la misma empresa). caseNumber: el número de caso. source: RULES, FOLDER o MODEL. documentType: el tipo del documento de la fila (no el del destino), o null si no se reconoció.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "targetDocumentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "targetTitle" : {
+            "type" : "string"
+          },
+          "caseNumber" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "documentType" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "documentId", "id", "reason", "source", "title" ]
+      },
+      "KnownFiles" : {
+        "type" : "object",
+        "properties" : {
+          "sha256" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "sha256" ]
+      },
+      "IntakeDocumentView" : {
+        "type" : "object",
+        "description" : "Un documento pendiente del lote. status: el estado de su lectura (FAILED si no se pudo leer). path: la ruta de su carpeta al subirlo. documentType: el tipo que le calculó la clasificación (acta, contrato, poliza…), o null si no se reconoció.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "documentType" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "status", "title" ]
+      },
+      "IntakeDocuments" : {
+        "type" : "object",
+        "properties" : {
+          "documents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/IntakeDocumentView"
+            }
+          }
+        },
+        "required" : [ "documents" ]
+      },
+      "GapView" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "times" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastAskedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "kind", "lastAskedOn", "text", "times" ]
+      },
+      "GapsView" : {
+        "type" : "object",
+        "properties" : {
+          "withheld" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "gaps" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GapView"
+            }
+          }
+        },
+        "required" : [ "gaps", "withheld" ]
+      },
+      "DocumentPage" : {
+        "type" : "object",
+        "properties" : {
+          "documents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "documents", "total" ]
+      },
+      "DeliveredVolumeView" : {
+        "type" : "object",
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "totals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryTotalView"
+            }
+          }
+        },
+        "required" : [ "month", "totals" ]
+      },
+      "DeliveryTotalView" : {
+        "type" : "object",
+        "properties" : {
+          "tool" : {
+            "type" : "string"
+          },
+          "calls" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "bytes", "calls", "tool" ]
+      },
+      "CaseFileEventView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "documentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "documentTitle" : {
+            "type" : "string"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "actorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "action", "actorId", "at", "documentId", "id" ]
+      },
+      "CardPage" : {
+        "type" : "object",
+        "properties" : {
+          "cards" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CardView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "cards", "total" ]
+      },
+      "ActivityPageView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ActivityRowView"
+            }
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ],
+            "description" : "Pásalo como cursor para la página siguiente; nulo si no hay más."
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "ActivityRowView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "companyId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "projectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actorKind" : {
+            "type" : "string"
+          },
+          "actorUserId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actorName" : {
+            "type" : [ "string", "null" ],
+            "description" : "Nombre en el momento de actuar; 'Persona suprimida' si la persona ya no consta."
+          },
+          "actorRole" : {
+            "type" : "string"
+          },
+          "channel" : {
+            "type" : "string"
+          },
+          "via" : {
+            "type" : "string"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "targetKind" : {
+            "type" : "string"
+          },
+          "targetId" : {
+            "type" : "string"
+          },
+          "targetLabel" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "details" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          }
+        },
+        "required" : [ "action", "actorKind", "channel", "details", "id", "occurredAt", "outcome" ]
+      },
+      "ActivityIntegrityView" : {
+        "type" : "object",
+        "properties" : {
+          "logEnabled" : {
+            "type" : "boolean"
+          },
+          "intact" : {
+            "type" : "boolean"
+          },
+          "firstBrokenId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "headId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "headHash" : {
+            "type" : "string"
+          },
+          "headAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "intact", "logEnabled" ]
+      },
+      "ActivityKeyView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "prefix" : {
+            "type" : "string"
+          },
+          "companyId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "createdAt", "expiresAt", "id", "prefix" ]
+      },
+      "ActivityKeysView" : {
+        "type" : "object",
+        "properties" : {
+          "chatAvailable" : {
+            "type" : "boolean",
+            "description" : "El registro y la consulta desde el chat están encendidos."
+          },
+          "key" : {
+            "$ref" : "#/components/schemas/ActivityKeyView"
+          }
+        },
+        "required" : [ "chatAvailable" ]
+      }
+    }
+  }
+}

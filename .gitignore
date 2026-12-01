@@ -6,9 +6,26 @@
 .env
 *.env.local
 # compilados y dependencias
+__pycache__/
 target/
 node_modules/
 dist/
 coverage/
 # datos de una instalación local (documentos, base de datos)
 data/
+api/.m2/
+test-results/
+playwright-report/
+# copias de trabajo de git para desarrollar en paralelo
+.worktrees/
+api/odin-adapter-web/.m2/
+__pycache__/
+# casos de prueba y resultados de medición: fuera de git (D-122)
+experimentos/
+
+# listas de contactos comerciales: fuera de git (datos personales)
+docs/marketing/
+
+# archivo ficticio generado (se regenera con make archivo-ficticio)
+datos-prueba/archivo-ficticio/datos/
+datos-prueba/archivo-ficticio/generar/_info.json
