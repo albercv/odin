@@ -53,7 +53,8 @@ public final class ProjectRules {
 
     /**
      * Propone un proyecto de la lista para el texto. Un solo proyecto es HIGH; varios, LOW (con proyecto si la cabecera
-     * desempata). La carpeta del cliente suma su señal, pero si contradice al texto la confianza es LOW.
+     * desempata). La carpeta del cliente suma su señal, pero si contradice al texto la confianza es LOW, y sola, sin un
+     * proyecto en el texto, también (D-129).
      */
     public static ProjectMatch match(String text, List<String> projects, Optional<String> folder) {
         ProjectMatch byText = matchText(text, projects);
@@ -80,9 +81,10 @@ public final class ProjectRules {
     }
 
     private static ProjectMatch withFolder(ProjectMatch byText, String folderProject, String folder) {
-        if (byText.candidates().isEmpty() || (byText.project().isEmpty() && byText.candidates().contains(folderProject))) {
-            return new ProjectMatch(Optional.of(folderProject), List.of(folderProject), ProposalConfidence.HIGH,
-                    ProposalSource.FOLDER, cut(folder.strip()));
+        boolean alone = byText.candidates().isEmpty();
+        if (alone || (byText.project().isEmpty() && byText.candidates().contains(folderProject))) {
+            return new ProjectMatch(Optional.of(folderProject), List.of(folderProject),
+                    alone ? ProposalConfidence.LOW : ProposalConfidence.HIGH, ProposalSource.FOLDER, cut(folder.strip()));
         }
         if (byText.project().equals(Optional.of(folderProject))) {
             return new ProjectMatch(byText.project(), byText.candidates(), ProposalConfidence.HIGH, byText.source(),

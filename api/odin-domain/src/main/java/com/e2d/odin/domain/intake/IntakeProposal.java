@@ -23,6 +23,14 @@ public record IntakeProposal(UUID id, CompanyId companyId, IntakeBatchId batchId
         }
     }
 
+    /**
+     * Una propuesta de proyecto que solo sostiene la carpeta, porque el texto no nombra ningún proyecto (D-129). No se
+     * confirma en bloque: una persona la mira y la confirma sola.
+     */
+    public boolean onlyByFolder() {
+        return kind == ProposalKind.PROJECT && source == ProposalSource.FOLDER && confidence == ProposalConfidence.LOW;
+    }
+
     /** Por decidir: sin decidir o con «no lo sé». Mantiene el lote abierto y se puede confirmar o rechazar. */
     public boolean open() {
         return state == DecisionState.PROPOSED || state == DecisionState.DONT_KNOW;

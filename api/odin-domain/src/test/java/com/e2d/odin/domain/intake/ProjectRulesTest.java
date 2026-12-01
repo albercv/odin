@@ -137,17 +137,24 @@ class ProjectRulesTest {
     @Test
     void aFolderNamedLikeTheProjectAddsItsSignal() {
         ProjectMatch agrees = ProjectRules.match("Calle Haya 2, Puerto Albar", LIST, Optional.of("Clientes/Calle Haya 2"));
-        ProjectMatch alone = ProjectRules.match("Carta sin lugar", LIST, Optional.of("Clientes/C. Haya 2"));
         ProjectMatch breaks = ProjectRules.match("Calle Haya 2 y Calle Olmo 24", LIST, Optional.of("Calle Olmo 24"));
 
         assertThat(agrees.project()).contains("Calle Haya 2");
         assertThat(agrees.confidence()).isEqualTo(ProposalConfidence.HIGH);
-        assertThat(alone.project()).contains("Calle Haya 2");
-        assertThat(alone.source()).isEqualTo(ProposalSource.FOLDER);
-        assertThat(alone.confidence()).isEqualTo(ProposalConfidence.HIGH);
-        assertThat(alone.reason()).isEqualTo("Clientes/C. Haya 2");
         assertThat(breaks.project()).contains("Calle Olmo 24");
         assertThat(breaks.source()).isEqualTo(ProposalSource.FOLDER);
+        assertThat(breaks.confidence()).isEqualTo(ProposalConfidence.HIGH);
+    }
+
+    @Test
+    void aFolderAloneIsOnlyLowBecauseTheTextDoesNotSayWhichProjectItIs() {
+        ProjectMatch alone = ProjectRules.match("Carta sin lugar", LIST, Optional.of("Clientes/C. Haya 2"));
+
+        assertThat(alone.project()).contains("Calle Haya 2");
+        assertThat(alone.candidates()).containsExactly("Calle Haya 2");
+        assertThat(alone.source()).isEqualTo(ProposalSource.FOLDER);
+        assertThat(alone.confidence()).isEqualTo(ProposalConfidence.LOW);
+        assertThat(alone.reason()).isEqualTo("Clientes/C. Haya 2");
     }
 
     @Test
