@@ -90,6 +90,18 @@ class IntakeDuplicatesBatteryTest {
         }
     }
 
+    /** La salida de la versión con tejas de texto (encargo 37): las tejas en long no cambian ninguna propuesta. */
+    @Test
+    void theResultMatchesTheRecordedOutput() throws IOException {
+        Path expected = Path.of(BATTERY + "expected.tsv");
+        List<String> lines = found.stream().map(d -> String.join("\t", d.kind().name(), d.documentId(), d.otherId(),
+                d.reason().replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t"))).toList();
+        if (Boolean.getBoolean("odin.updateGolden")) {
+            Files.write(expected, lines, StandardCharsets.UTF_8);
+        }
+        assertThat(lines).isEqualTo(Files.readAllLines(expected, StandardCharsets.UTF_8));
+    }
+
     @Test
     void theResultIsTheSameInEveryRun() {
         assertThat(DuplicateFinder.find(docs)).isEqualTo(found);
