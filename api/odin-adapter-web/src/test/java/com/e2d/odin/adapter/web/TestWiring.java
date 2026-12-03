@@ -1,5 +1,14 @@
 package com.e2d.odin.adapter.web;
 
+import com.e2d.odin.application.fake.InMemoryOAuthRepository;
+import com.e2d.odin.application.oauth.AuthorizeWithAccessKey;
+import com.e2d.odin.application.oauth.ExchangeAuthorizationCode;
+import com.e2d.odin.application.oauth.IntrospectAccessToken;
+import com.e2d.odin.application.oauth.OAuthSettings;
+import com.e2d.odin.application.oauth.RefreshAccessToken;
+import com.e2d.odin.application.oauth.RegisterClient;
+import com.e2d.odin.application.oauth.ResolveGrantActor;
+import com.e2d.odin.application.oauth.TokenMinter;
 import com.e2d.odin.application.audit.CheckAuditSeal;
 import com.e2d.odin.application.audit.ExportAuditActivity;
 import com.e2d.odin.application.audit.GetAuditIntegrity;
@@ -676,5 +685,43 @@ public class TestWiring {
 
     @Bean GetDeliveredVolume getDeliveredVolume() {
         return new GetDeliveredVolume(orgs, meter, clock, ZoneId.of("Europe/Madrid"));
+    }
+
+    static final String ISSUER = "https://odin.test";
+    static final String CALLBACK = "https://claude.ai/api/mcp/auth_callback";
+    final InMemoryOAuthRepository oauth = new InMemoryOAuthRepository();
+    final OAuthSettings oauthSettings = new OAuthSettings(java.util.Optional.of(ISSUER), java.util.List.of(CALLBACK),
+            java.time.Duration.ofHours(1), java.time.Duration.ofDays(30));
+
+    @Bean OAuthSettings oauthSettings() {
+        return oauthSettings;
+    }
+
+    @Bean RegisterClient registerClient() {
+        return new RegisterClient(oauthSettings, tokens);
+    }
+
+    @Bean AuthorizeWithAccessKey authorizeWithAccessKey() {
+        return new AuthorizeWithAccessKey(oauthSettings, resolveActor(), oauth, secrets, tokens, ids, clock, auditLog());
+    }
+
+    @Bean ResolveGrantActor resolveGrantActor() {
+        return new ResolveGrantActor(oauth, keys, resolveActor());
+    }
+
+    private TokenMinter tokenMinter() {
+        return new TokenMinter(oauthSettings, oauth, secrets, tokens, ids, clock);
+    }
+
+    @Bean ExchangeAuthorizationCode exchangeAuthorizationCode() {
+        return new ExchangeAuthorizationCode(oauthSettings, oauth, secrets, tokenMinter(), resolveGrantActor(), ids, clock);
+    }
+
+    @Bean RefreshAccessToken refreshAccessToken() {
+        return new RefreshAccessToken(oauthSettings, oauth, secrets, tokenMinter(), resolveGrantActor(), clock);
+    }
+
+    @Bean IntrospectAccessToken introspectAccessToken() {
+        return new IntrospectAccessToken(oauthSettings, oauth, secrets, resolveGrantActor(), clock);
     }
 }
