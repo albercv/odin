@@ -49,6 +49,9 @@ services:
       ODIN_TAGGER_NUM_GPU: ${ODIN_TAGGER_NUM_GPU:-}
       ODIN_TAGGER_NUM_THREAD: ${ODIN_TAGGER_NUM_THREAD:-}
       ODIN_TIMEZONE: ${ODIN_TIMEZONE:-Europe/Madrid}
+      ODIN_OAUTH_ISSUER: ${ODIN_OAUTH_ISSUER:-}
+      ODIN_OAUTH_REDIRECT_URIS: ${ODIN_OAUTH_REDIRECT_URIS:-https://claude.ai/api/mcp/auth_callback}
+      ODIN_MCP_INTERNAL_TOKEN: ${ODIN_MCP_INTERNAL_TOKEN:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -69,6 +72,7 @@ services:
       dockerfile: deploy/panel.Dockerfile
     depends_on:
       - api
+      - mcp-http
     environment:
       ODIN_UPLOAD_MAX_BYTES: ${ODIN_UPLOAD_MAX_BYTES:?falta ODIN_UPLOAD_MAX_BYTES en deploy/.env}
     volumes:
@@ -87,6 +91,8 @@ services:
       MCP_HOST: 0.0.0.0
       MCP_PORT: "8090"
       ODIN_API_URL: http://api:8080
+      ODIN_OAUTH_ISSUER: ${ODIN_OAUTH_ISSUER:-}
+      ODIN_MCP_INTERNAL_TOKEN: ${ODIN_MCP_INTERNAL_TOKEN:-}
     ports:
       - "127.0.0.1:${ODIN_MCP_PORT:-8090}:8090"
 
