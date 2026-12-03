@@ -2,6 +2,7 @@ package com.e2d.odin.adapter.postgres;
 
 import com.e2d.odin.application.port.IntakeRepository;
 import com.e2d.odin.domain.intake.CandidateOrigin;
+import com.e2d.odin.domain.intake.ClassificationStatus;
 import com.e2d.odin.domain.intake.DecisionState;
 import com.e2d.odin.domain.intake.IntakeBatch;
 import com.e2d.odin.domain.intake.IntakeBatchId;
@@ -202,7 +203,8 @@ public class PostgresIntakeRepository implements IntakeRepository {
                 new UserId(Sql.uuid(rs, "started_by")), IntakeChannel.valueOf(rs.getString("channel")),
                 IntakeState.valueOf(rs.getString("state")), Sql.instant(rs, "created_at"),
                 Sql.optionalInstant(rs, "closed_at"), optional(rs, "closed_by", UserId::new), rs.getInt("already_there"), rs.getInt("discarded"),
-                optional(rs, "project_list_closed_by", UserId::new), Sql.optionalInstant(rs, "project_list_closed_at"));
+                optional(rs, "project_list_closed_by", UserId::new), Sql.optionalInstant(rs, "project_list_closed_at"),
+                ClassificationStatus.NONE);
     }
 
     private static ProjectCandidate candidate(ResultSet rs) throws SQLException {

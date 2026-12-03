@@ -151,7 +151,8 @@ class CloseIntakeBatchTest {
     void onlyABatchInReviewCanBeClosed() {
         IntakeBatch reading = batch;
         intake.save(new IntakeBatch(reading.id(), company, admin.userId(), IntakeChannel.PANEL, IntakeState.READING,
-                reading.createdAt(), Optional.empty(), Optional.empty(), 0, 0, Optional.empty(), Optional.empty()));
+                reading.createdAt(), Optional.empty(), Optional.empty(), 0, 0, Optional.empty(), Optional.empty(),
+                com.e2d.odin.domain.intake.ClassificationStatus.NONE));
         assertThatThrownBy(() -> close.execute(admin, company, batch.id())).isInstanceOf(ConflictException.class)
                 .hasMessage("La carga solo se puede cerrar cuando está en revisión.");
 
