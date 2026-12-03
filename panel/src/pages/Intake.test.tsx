@@ -1,18 +1,18 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, vi } from 'vitest';
-import { Intake } from './Intake';
+import { Intake, REFRESH_MS } from './Intake';
 import { mockFetch, type Routes } from '../mockApi';
 import { renderWithProviders } from '../ui/renderWithProviders';
 
-afterEach(() => { vi.restoreAllMocks(); history.replaceState(null, '', '/'); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); history.replaceState(null, '', '/'); });
 beforeEach(() => history.replaceState(null, '', '/'));
 
 const base = '/v1/admin/companies/c1/intake-batches';
 const batchRoute = `GET ${base}/b1`;
 const batch = (changes = {}) => ({
   id: 'b1', companyId: 'c1', channel: 'COMMAND', state: 'IN_REVIEW', createdAt: '2026-11-13T10:00:00Z',
-  uploaded: 40, reading: 2, pending: 12, alreadyThere: 3, discarded: 1, warnings: [], proposed: { PROJECT: 7, SUPERSEDES: 2 }, unplaced: 4, ...changes,
+  uploaded: 40, reading: 2, pending: 12, read: 26, failed: 0, awaitingReader: 0, alreadyThere: 3, discarded: 1, warnings: [], proposed: { PROJECT: 7, SUPERSEDES: 2 }, unplaced: 4, ...changes,
 });
 const obra = { id: 'p1', companyId: 'c1', name: 'Calle Olmo 24', restricted: true, memberCount: 0 };
 const otra = { id: 'p2', companyId: 'c1', name: 'Residencial Sur', restricted: true, memberCount: 0 };
@@ -60,6 +60,67 @@ test('warnsAboutMissingReaderLocalModelAndProjectList', async () => {
   show({ [batchRoute]: () => batch({ warnings }) });
   const region = await screen.findByRole('region', { name: 'Avisos' });
   warnings.forEach((w) => expect(within(region).getByText(w.message)).toBeInTheDocument());
+});
+
+test('warnsThatTheReaderDoesNotRespond', async () => {
+  const message = 'El lector OCR no responde: los escaneos esperan a que vuelva y se leerán entonces';
+  show({ [batchRoute]: () => batch({ warnings: [{ code: 'READER_NOT_RESPONDING', message }] }) });
+  expect(within(await screen.findByRole('region', { name: 'Avisos' })).getByText(message)).toBeInTheDocument();
+});
+
+const readingRegion = () => screen.findByRole('region', { name: 'Lectura' });
+
+test('showsReadOverUploadedWithABar', async () => {
+  show({ [batchRoute]: () => batch({ uploaded: 2964, read: 2626, awaitingReader: 338 }) });
+  const region = await readingRegion();
+  expect(within(region).getByText('2626 de 2964 documentos leídos')).toBeInTheDocument();
+  const bar = within(region).getByRole('progressbar', { name: 'Documentos leídos' });
+  expect(bar).toHaveAttribute('value', '2626');
+  expect(bar).toHaveAttribute('max', '2964');
+  expect(within(region).getByText('338 escaneos esperan al lector OCR')).toBeInTheDocument();
+  expect(region.textContent).not.toMatch(/no se pud/);
+});
+
+test('showsFailedApartOnlyWhenThereAreAny', async () => {
+  show({ [batchRoute]: () => batch({ failed: 1, awaitingReader: 1 }) });
+  const region = await readingRegion();
+  expect(within(region).getByText('1 no se pudo leer')).toBeInTheDocument();
+  expect(within(region).getByText('1 escaneo espera al lector OCR')).toBeInTheDocument();
+});
+
+test('noBarWithoutDocuments', async () => {
+  show({ [batchRoute]: () => batch({ uploaded: 0, read: 0 }) });
+  await screen.findByText('Subidos');
+  expect(screen.queryByRole('region', { name: 'Lectura' })).toBeNull();
+  expect(screen.queryByRole('progressbar')).toBeNull();
+});
+
+const count = (calls: { key: string }[], key: string) => calls.filter((c) => c.key === key).length;
+
+test('refreshesTheBatchWhileReading', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const calls = show({ [batchRoute]: reading() });
+  await screen.findByText('Subidos');
+  await act(() => vi.advanceTimersByTimeAsync(REFRESH_MS));
+  expect(count(calls, batchRoute)).toBe(2);
+  expect(count(calls, `GET ${base}/b1/project-candidates`)).toBe(1);
+});
+
+test('doesNotRefreshInReview', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const calls = show({});
+  await screen.findByText('Subidos');
+  await act(() => vi.advanceTimersByTimeAsync(2 * REFRESH_MS));
+  expect(count(calls, batchRoute)).toBe(1);
+});
+
+test('stopsRefreshingOnUnmount', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const calls = show({ [batchRoute]: reading() });
+  await screen.findByText('Subidos');
+  cleanup();
+  await vi.advanceTimersByTimeAsync(2 * REFRESH_MS);
+  expect(count(calls, batchRoute)).toBe(1);
 });
 
 test('warnsThatPendingDocumentsStayHiddenWithoutDeadline', async () => {

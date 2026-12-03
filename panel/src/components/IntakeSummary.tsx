@@ -1,5 +1,6 @@
 import type { S } from '../api/client';
 import { Section } from '../ui/Section';
+import { IntakeProgress } from './IntakeProgress';
 import { useProjectTerms, type ProjectTerms } from './projectTerms';
 import styles from './Intake.module.css';
 
@@ -26,6 +27,7 @@ export function IntakeSummary({ batch }: { batch: S['IntakeBatchView'] }) {
   return (
     <>
       <Warnings batch={batch} />
+      <IntakeProgress batch={batch} />
       <Section title="Recuentos">
         <div className={styles.body}>
           <dl className={styles.counts}>
