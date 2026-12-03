@@ -7,6 +7,7 @@ import com.e2d.odin.adapter.web.security.LoginRateLimiter;
 import com.e2d.odin.application.identity.RecoverGroupAdmin;
 import com.e2d.odin.application.identity.SetUpInstallation;
 import com.e2d.odin.domain.shared.ForbiddenException;
+import com.e2d.odin.domain.shared.NotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
@@ -33,7 +34,8 @@ public class SetupController {
 
     @PostMapping("/v1/setup")
     @ResponseStatus(HttpStatus.CREATED)
-    public Responses.UserRef setup(@RequestBody Requests.Setup request) {
+    public Responses.UserRef setup(@RequestBody Requests.Setup request, HttpServletRequest http) {
+        requireDirect(http);
         return new Responses.UserRef(setUp.execute(request.setupToken(), request.groupName(), request.adminName(),
                 request.adminEmail(), request.password()).value());
     }
@@ -41,6 +43,7 @@ public class SetupController {
     @PostMapping("/v1/setup/admin-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void recoverAdmin(@RequestBody Requests.RecoverAdmin request, HttpServletRequest http) {
+        requireDirect(http);
         String ip = addresses.of(http);
         limiter.check("setup", ip);
         try {
@@ -48,6 +51,13 @@ public class SetupController {
         } catch (ForbiddenException e) {
             limiter.recordFailure("setup", ip);
             throw e;
+        }
+    }
+
+    /** Solo desde el propio equipo: lo que pasa por el proxy del panel trae X-Forwarded-For y no existe. */
+    private static void requireDirect(HttpServletRequest http) {
+        if (ClientAddress.isForwarded(http)) {
+            throw new NotFoundException("No encontrado");
         }
     }
 }

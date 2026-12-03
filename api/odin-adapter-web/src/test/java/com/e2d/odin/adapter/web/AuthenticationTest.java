@@ -66,7 +66,8 @@ class AuthenticationTest extends WebTestSupport {
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("odin_session=")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("HttpOnly")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("SameSite=Strict")))
-                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Path=/")));
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Path=/")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, not(containsString("Secure"))));
     }
 
     @Test
@@ -160,6 +161,21 @@ class AuthenticationTest extends WebTestSupport {
         }
         mvc.perform(post("/v1/setup/admin-password").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void setupRoutesThroughTheProxyAre404AndCountNothing() throws Exception {
+        String setup = "{\"setupToken\":\"otro\",\"groupName\":\"Grupo\",\"adminName\":\"Ana\","
+                + "\"adminEmail\":\"ana@e.test\",\"password\":\"clave-muy-larga-1\"}";
+        mvc.perform(post("/v1/setup").header("X-Forwarded-For", "203.0.113.7")
+                .contentType(MediaType.APPLICATION_JSON).content(setup)).andExpect(status().isNotFound());
+        String recover = "{\"setupToken\":\"otro\",\"newPassword\":\"clave-nueva-1234\"}";
+        for (int i = 0; i < 6; i++) {
+            mvc.perform(post("/v1/setup/admin-password").header("X-Forwarded-For", "203.0.113.7")
+                    .contentType(MediaType.APPLICATION_JSON).content(recover)).andExpect(status().isNotFound());
+        }
+        mvc.perform(post("/v1/setup/admin-password").contentType(MediaType.APPLICATION_JSON).content(recover))
+                .andExpect(status().isForbidden());
     }
 
     private void savedAdmin(String email) {

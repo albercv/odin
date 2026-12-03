@@ -43,6 +43,20 @@ class ClientAddressTest {
     }
 
     @Test
+    void aRequestWithForwardedForHasCrossedAProxyEvenIfAWrapperHidesTheHeader() {
+        var hidden = new HttpServletRequestWrapper(from("127.0.0.1", "203.0.113.7")) {
+            @Override
+            public String getHeader(String name) {
+                return null;
+            }
+        };
+
+        assertThat(ClientAddress.isForwarded(from("127.0.0.1", "203.0.113.7"))).isTrue();
+        assertThat(ClientAddress.isForwarded(hidden)).isTrue();
+        assertThat(ClientAddress.isForwarded(from("127.0.0.1", null))).isFalse();
+    }
+
+    @Test
     void garbageFromATrustedProxyFallsBackToTheProxyAddress() {
         assertThat(new ClientAddress("10.0.0.2").of(from("10.0.0.2", "evil.example.com"))).isEqualTo("10.0.0.2");
     }
