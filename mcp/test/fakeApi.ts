@@ -1,10 +1,11 @@
-import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { createServer, type IncomingHttpHeaders, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 export interface Recorded {
   method: string;
   url: string;
   authorization: string | undefined;
+  headers: IncomingHttpHeaders;
   body: string;
 }
 export type Handler = (request: Recorded) => { status: number; body: unknown };
@@ -25,7 +26,7 @@ const read = async (req: IncomingMessage) => {
 export async function startFakeApi(handler: Handler): Promise<FakeApi> {
   const fake = { requests: [] as Recorded[], handler } as FakeApi;
   const server: Server = createServer(async (req, res) => {
-    const recorded = { method: req.method ?? '', url: req.url ?? '', authorization: req.headers.authorization, body: await read(req) };
+    const recorded = { method: req.method ?? '', url: req.url ?? '', authorization: req.headers.authorization, headers: req.headers, body: await read(req) };
     fake.requests.push(recorded);
     const { status, body } = fake.handler(recorded);
     res.writeHead(status, { 'Content-Type': 'application/json' });
