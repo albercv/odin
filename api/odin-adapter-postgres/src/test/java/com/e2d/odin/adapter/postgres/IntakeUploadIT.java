@@ -2,6 +2,7 @@ package com.e2d.odin.adapter.postgres;
 
 import com.e2d.odin.application.fake.InMemoryAuditLog;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.e2d.odin.application.document.UploadDocument;
 import com.e2d.odin.application.document.UploadOutcome;
@@ -14,6 +15,9 @@ import com.e2d.odin.domain.identity.Actor;
 import com.e2d.odin.domain.identity.Role;
 import com.e2d.odin.domain.document.DocumentFormat;
 import com.e2d.odin.domain.document.DocumentStatus;
+import com.e2d.odin.domain.intake.ClassificationFailure;
+import com.e2d.odin.domain.intake.ClassificationFailureKind;
+import com.e2d.odin.domain.intake.ClassificationStatus;
 import com.e2d.odin.domain.intake.IntakeBatch;
 import com.e2d.odin.domain.intake.IntakeBatchId;
 import com.e2d.odin.domain.intake.IntakeChannel;
@@ -34,6 +38,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** El documento de una primera carga en la base: se guarda pendiente, se busca por huella y los lotes no se mezclan. */
 class IntakeUploadIT extends AbstractPostgresIT {
@@ -84,6 +90,35 @@ class IntakeUploadIT extends AbstractPostgresIT {
         assertThat(found.projectListClosedBy()).contains(user);
         assertThat(found.projectListClosedAt()).contains(NOW.plusSeconds(5));
         assertThat(intake.find(company, batch.id()).map(IntakeBatch::state)).contains(IntakeState.READING);
+    }
+
+    @Test
+    void aClassificationFailureSurvivesSaveAndFindAndRetryClearsIt() {
+        IntakeBatch started = batch.startReading().closeProjectList(user, NOW).startClassification(NOW.plusSeconds(1));
+        intake.save(started);
+        assertThat(intake.find(company, batch.id()).orElseThrow().classification().startedAt())
+                .contains(NOW.plusSeconds(1));
+
+        intake.save(started.failClassification(ClassificationFailureKind.OUT_OF_MEMORY, NOW.plusSeconds(2)));
+        IntakeBatch failed = intake.find(company, batch.id()).orElseThrow();
+        assertThat(failed.classification()).isEqualTo(new ClassificationStatus(Optional.empty(),
+                Optional.of(new ClassificationFailure(ClassificationFailureKind.OUT_OF_MEMORY, NOW.plusSeconds(2)))));
+
+        intake.save(failed.retryClassification());
+        assertThat(intake.find(company, batch.id()).orElseThrow().classification()).isEqualTo(ClassificationStatus.NONE);
+    }
+
+    @Test
+    void aFailureWithoutItsKindOrOfAnUnknownKindIsRefusedByTheDatabase() {
+        String id = batch.id().value().toString();
+        assertThatThrownBy(() -> owner("UPDATE intake_batch SET classification_failed_at = now() WHERE id = '" + id + "'"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> owner("UPDATE intake_batch SET classification_failed_at = now(), "
+                + "classification_failure = 'OTRO' WHERE id = '" + id + "'")).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private static void owner(String sql) {
+        JdbcClient.create(Db.owner()).sql(sql).update();
     }
 
     @Test
