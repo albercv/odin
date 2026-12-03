@@ -4959,7 +4959,7 @@
       },
       "IntakeBatchView" : {
         "type" : "object",
-        "description" : "uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista de proyectos por terminada; sin ella no se clasifica.",
+        "description" : "uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; read: leídos; failed: no se pudieron leer; awaitingReader: escaneos que esperan al lector OCR (dentro de reading si hay lector); alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista de proyectos por terminada; sin ella no se clasifica.",
         "properties" : {
           "id" : {
             "type" : "string",
@@ -4992,6 +4992,18 @@
             "format" : "int32"
           },
           "pending" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "read" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "awaitingReader" : {
             "type" : "integer",
             "format" : "int32"
           },
@@ -5029,7 +5041,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "alreadyThere", "channel", "companyId", "createdAt", "discarded", "id", "pending", "proposed", "reading", "state", "toDecide", "unplaced", "uploaded", "warnings" ]
+        "required" : [ "alreadyThere", "awaitingReader", "channel", "companyId", "createdAt", "discarded", "failed", "id", "pending", "proposed", "read", "reading", "state", "toDecide", "unplaced", "uploaded", "warnings" ]
       },
       "IntakeWarningView" : {
         "type" : "object",

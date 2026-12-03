@@ -655,19 +655,23 @@ public final class Responses {
     }
 
     @Schema(description = "uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; "
+            + "read: leídos; failed: no se pudieron leer; awaitingReader: escaneos que esperan al lector OCR (dentro de "
+            + "reading si hay lector); "
             + "alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; "
             + "proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos "
             + "pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista "
             + "de proyectos por terminada; sin ella no se clasifica.")
     public record IntakeBatchView(UUID id, UUID companyId, String channel, String state, Instant createdAt,
-            @Nullable Instant closedAt, int uploaded, int reading, int pending, int alreadyThere, int discarded,
+            @Nullable Instant closedAt, int uploaded, int reading, int pending, int read, int failed,
+            int awaitingReader, int alreadyThere, int discarded,
             List<IntakeWarningView> warnings, java.util.Map<String, Integer> proposed, int unplaced, int toDecide,
             @Nullable Instant projectListClosedAt) {
         public static IntakeBatchView from(com.e2d.odin.application.intake.IntakeBatchView view) {
             var b = view.batch();
+            var counts = view.counts();
             return new IntakeBatchView(b.id().value(), b.companyId().value(), b.channel().name(), b.state().name(),
-                    b.createdAt(), b.closedAt().orElse(null), view.counts().uploaded(), view.counts().reading(),
-                    view.counts().pending(), b.alreadyThere(), b.discarded(),
+                    b.createdAt(), b.closedAt().orElse(null), counts.uploaded(), counts.reading(), counts.pending(),
+                    counts.read(), counts.failed(), counts.awaitingReader(), b.alreadyThere(), b.discarded(),
                     view.warnings().stream().map(IntakeWarningView::from).toList(),
                     view.proposed().entrySet().stream().collect(java.util.stream.Collectors.toMap(
                             e -> e.getKey().name(), java.util.Map.Entry::getValue)), view.unplaced(), view.toDecide(),
