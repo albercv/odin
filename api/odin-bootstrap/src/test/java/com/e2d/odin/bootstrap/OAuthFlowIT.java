@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -59,6 +61,7 @@ class OAuthFlowIT {
     @LocalServerPort int port;
 
     private ApiClient api;
+    private JdbcClient owner;
     private String adminCookie;
     private String company;
 
@@ -68,6 +71,9 @@ class OAuthFlowIT {
     @BeforeEach
     void setUp() {
         api = new ApiClient(port);
+        owner = JdbcClient.create(new DriverManagerDataSource(PG.getJdbcUrl(), PG.getUsername(), PG.getPassword()));
+        owner.sql("UPDATE audit_setting SET enabled = true, usage_policy_reference = 'https://politica.test'")
+                .update();
         Reply setup = api.post("/v1/setup", map("setupToken", SETUP_TOKEN, "groupName", "Grupo Ejemplo", "adminName",
                 "Admin", "adminEmail", ADMIN_EMAIL, "password", ADMIN_PASSWORD));
         assertThat(setup.status()).isIn(201, 409);
@@ -87,6 +93,11 @@ class OAuthFlowIT {
         Map<String, String> first = tokens(client, codeFor(client, marta));
         String grant = introspect(first.get("access_token"));
         assertThat(asWorker(grant).status()).isEqualTo(200);
+        assertThat(owner.sql("""
+                SELECT count(*) FROM audit_event WHERE action = 'OAUTH_CONNECTED' AND outcome = 'DONE'
+                   AND actor_user_id = CAST(:user AS uuid) AND details ->> 'prefix' = :prefix
+                   AND details ->> 'redirectHost' = 'claude.ai'""").param("user", marta.userId())
+                .param("prefix", marta.plainKey().substring(5, 13)).query(Long.class).single()).isEqualTo(1);
 
         Map<String, String> second = refresh(client, first.get("refresh_token"));
         assertThat(introspect(second.get("access_token"))).isEqualTo(grant);
