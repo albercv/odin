@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { sendInChunks } from './candidateDecisions';
+import { sendInChunks } from './sendInChunks';
 
 const items = (n: number) => Array.from({ length: n }, (_, i) => i);
 const taken = new Error('Ya existe un proyecto llamado «X»: únelo a él');
@@ -13,7 +13,7 @@ test('sendInChunksSplitsIntoChunksOfAtMost500', async () => {
 
 test('sendInChunksStopsAtTheFirstFailureAndSaysHowManyWentThrough', async () => {
   const send = sender().mockResolvedValueOnce(undefined).mockRejectedValueOnce(taken);
-  await expect(sendInChunks(items(1200), send)).rejects.toThrow(new Error('Se decidieron 500 de 1200. El resto no: Ya existe un proyecto llamado «X»: únelo a él'));
+  await expect(sendInChunks(items(1200), send)).rejects.toThrow(new Error('Se aplicaron 500 de 1200; el resto no: Ya existe un proyecto llamado «X»: únelo a él'));
   expect(send).toHaveBeenCalledTimes(2);
 });
 

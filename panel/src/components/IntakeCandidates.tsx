@@ -6,7 +6,8 @@ import { EmptyState } from '../ui/EmptyState';
 import { Pagination } from '../ui/Pagination';
 import { Section } from '../ui/Section';
 import { Table, Td, Tr } from '../ui/Table';
-import { sendInChunks } from './candidateDecisions';
+import { sendInChunks } from './sendInChunks';
+import { noun } from './noun';
 import { Notice } from './Notice';
 import { useProjectTerms } from './projectTerms';
 import { useAction, useLoad } from './useLoad';
@@ -85,25 +86,25 @@ function BulkBar({ undecided, selection, projects, send }: { undecided: string[]
   const confirm = useConfirm();
   const t = useProjectTerms();
   const { chosen } = selection;
+  const { taken, fresh } = setAsideExisting(chosen, projects);
   const all = chosen.length === undecided.length;
   const create = async () => {
-    const { taken, fresh } = setAsideExisting(chosen, projects);
-    const note = taken.length > 0 ? ` ${taken.length} ya existen con ese nombre y no se crean: únelos uno a uno.` : '';
-    if (!(await confirm({ message: `¿Crear ${fresh.length} ${t.many}?${note}`, confirmLabel: 'Crear' }))) return;
+    if (!(await confirm({ message: `¿Crear ${noun(fresh.length, t.one, t.many)}?`, confirmLabel: 'Crear' }))) return;
     if (await send(fresh.map((name) => ({ name, decision: 'CREATE' })))) selection.set(taken);
   };
   const reject = async () => {
-    if (!(await confirm({ message: `¿Rechazar ${chosen.length} candidatos?`, confirmLabel: 'Rechazar', danger: true }))) return;
+    if (!(await confirm({ message: `¿Rechazar ${noun(chosen.length, 'candidato', 'candidatos')}?`, confirmLabel: 'Rechazar', danger: true }))) return;
     if (await send(chosen.map((name) => ({ name, decision: 'REJECT' })))) selection.set([]);
   };
   return (
     <div className={styles.body}>
       <div className={styles.tools}>
         <label><input type="checkbox" checked={all} onChange={() => selection.set(all ? [] : undecided)} /> {`Seleccionar todos (${undecided.length} por decidir)`}</label>
-        <span>{`${chosen.length} seleccionados`}</span>
-        <Button variant="primary" disabled={chosen.length === 0} onClick={create}>{`Crear ${chosen.length}`}</Button>
+        <span>{noun(chosen.length, 'seleccionado', 'seleccionados')}</span>
+        <Button variant="primary" disabled={fresh.length === 0} onClick={create}>{`Crear ${fresh.length}`}</Button>
         <Button disabled={chosen.length === 0} onClick={reject}>{`Rechazar ${chosen.length}`}</Button>
       </div>
+      {taken.length > 0 && <p>{`Ya existen con ese nombre y se unen de uno en uno: ${taken.join(', ')}`}</p>}
     </div>
   );
 }

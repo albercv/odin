@@ -69,6 +69,6 @@ test('bulkAcceptOnThePagedCandidateList', async ({ page }) => {
 test('candidateListIsAccessible', async ({ page }) => {
   await openCandidates(page);
   await page.getByRole('checkbox', { name: 'Seleccionar Comunidad 01' }).check();
-  await expect(page.getByText('1 seleccionados', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 seleccionado', { exact: true })).toBeVisible();
   await expectAccessible(page);
 });

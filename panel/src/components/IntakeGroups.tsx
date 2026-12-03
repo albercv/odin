@@ -6,8 +6,10 @@ import { EmptyState } from '../ui/EmptyState';
 import { Section } from '../ui/Section';
 import type { Step } from './IntakeCandidates';
 import { IntakeProposalRow, type Decision } from './IntakeProposalRow';
+import { noun } from './noun';
 import { Notice } from './Notice';
 import { useProjectTerms, type ProjectTerms } from './projectTerms';
+import { MAX_PER_REQUEST, sendInChunks } from './sendInChunks';
 import { useAction, useLoad } from './useLoad';
 import styles from './Intake.module.css';
 
@@ -18,7 +20,6 @@ const KIND: Record<string, string> = {
   COMPANY_WIDE: 'De toda la empresa', SAME_AS_SCAN: 'Escaneos y su copia', SUPERSEDES: 'Versiones',
   CASE_MARK: 'Documentos de caso', CASE_LINK: 'Enlaces a fichas de caso',
 };
-const noun = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const EFFECT: Record<string, (n: number, project: string, t: ProjectTerms) => string> = {
   PROJECT: (n, project, t) => `¿Confirmar ${noun(n, 'documento', 'documentos')} en ${project}? Desde ese momento los verán quienes ven ${t.the} ${t.one}.`,
   COMPANY_WIDE: (n) => `¿Confirmar ${noun(n, 'documento', 'documentos')} como de toda la empresa? Desde ese momento los verá toda la empresa.`,
@@ -34,21 +35,10 @@ const groupLabel = (g: Group, projects: S['ProjectView'][], t: ProjectTerms) => 
   return project ? `${KIND[g.kind] ?? g.kind} (${project})` : KIND[g.kind] ?? g.kind;
 };
 
-/** The API takes at most 500 proposals per request (each one all or nothing): bigger groups go in parts. */
-const PART = 500;
-const PARTS_NOTE = ` Va en partes de hasta ${PART} propuestas y cada parte es todo o nada.`;
+const PARTS_NOTE = ` Va en partes de hasta ${MAX_PER_REQUEST} propuestas y cada parte es todo o nada.`;
 
-async function confirmInParts(ids: { company: string; batch: string }, proposalIds: string[]) {
-  const parts = Array.from({ length: Math.ceil(proposalIds.length / PART) }, (_, i) => proposalIds.slice(i * PART, (i + 1) * PART));
-  for (const [i, part] of parts.entries()) {
-    try {
-      await intake.confirmProposals(ids.company, ids.batch, part);
-    } catch (e) {
-      if (parts.length === 1) throw e;
-      throw new Error(`Se aplicaron ${i} de ${parts.length} partes (${i * PART} propuestas); la siguiente falló: ${(e as Error).message}`, { cause: e });
-    }
-  }
-}
+const confirmInParts = (ids: { company: string; batch: string }, proposalIds: string[]) =>
+  sendInChunks(proposalIds, (part) => intake.confirmProposals(ids.company, ids.batch, part));
 
 type GroupProps = { group: Group; label: string; projects: S['ProjectView'][]; run: Run; ids: { company: string; batch: string } };
 
@@ -60,7 +50,7 @@ function GroupCard({ group, label, projects, run, ids }: GroupProps) {
   // never ask to confirm documents in a project whose name is not known (D2: informed consent)
   const unknownProject = group.kind === 'PROJECT' && !projects.some((p) => p.id === group.projectId);
   const confirmGroup = async () => {
-    const message = (EFFECT[group.kind]?.(count, label, t) ?? `¿Confirmar ${noun(count, 'documento', 'documentos')}?`) + (count > PART ? PARTS_NOTE : '');
+    const message = (EFFECT[group.kind]?.(count, label, t) ?? `¿Confirmar ${noun(count, 'documento', 'documentos')}?`) + (count > MAX_PER_REQUEST ? PARTS_NOTE : '');
     if (await confirm({ message, confirmLabel: 'Confirmar' })) run(() => confirmInParts(ids, group.proposals.map((p) => p.id)));
   };
   const decide = (id: string, d: Decision) => run(() => intake.decide(ids.company, ids.batch, id, d));

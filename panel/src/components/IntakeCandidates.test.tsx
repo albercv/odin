@@ -77,13 +77,21 @@ test('bulkCreateLeavesOutNamesThatAlreadyExist', async () => {
   const calls = show({ [projectsRoute]: () => [obra, { ...otra, id: 'p3', name: 'comunidad 03' }] });
   await screen.findAllByRole('option', { name: 'comunidad 03' });
   await selectAll();
-  await userEvent.click(screen.getByRole('button', { name: 'Crear 25' }));
-  expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('¿Crear 24 proyectos? 1 ya existen con ese nombre y no se crean: únelos uno a uno.');
+  expect(screen.getByText('Ya existen con ese nombre y se unen de uno en uno: Comunidad 03')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Crear 24' }));
+  expect(screen.getByRole('dialog', { name: '¿Crear 24 proyectos?' })).toBeInTheDocument();
   await answer('Crear');
   await waitFor(() => expect(sent(calls)).toHaveLength(1));
   expect(sent(calls)[0]).toHaveLength(24);
   expect(sent(calls)[0]).not.toContainEqual(expect.objectContaining({ name: 'Comunidad 03' }));
-  expect(await screen.findByText('1 seleccionados')).toBeInTheDocument();
+  expect(await screen.findByText('1 seleccionado')).toBeInTheDocument();
+});
+
+test('withOnlyExistingNamesSelectedThereIsNothingToCreate', async () => {
+  show({ [projectsRoute]: () => [obra, { ...otra, id: 'p3', name: 'comunidad 03' }] });
+  await userEvent.click(await screen.findByRole('checkbox', { name: 'Seleccionar Comunidad 03' }));
+  expect(screen.getByRole('button', { name: 'Crear 0' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Rechazar 1' })).toBeEnabled();
 });
 
 test('cancellingTheConfirmationSendsNothing', async () => {
@@ -110,7 +118,7 @@ test('aFailedChunkSaysHowManyWereDecidedAndReloadsTheList', async () => {
   await selectAll(742);
   await userEvent.click(screen.getByRole('button', { name: 'Crear 742' }));
   await answer('Crear');
-  expect(await screen.findByRole('alert')).toHaveTextContent('Se decidieron 500 de 742. El resto no: Ya existe un proyecto llamado «Comunidad 600»: únelo a él');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Se aplicaron 500 de 742; el resto no: Ya existe un proyecto llamado «Comunidad 600»: únelo a él');
   await waitFor(() => expect(calls.filter((c) => c.key === candidatesRoute).length).toBeGreaterThan(1));
 });
 
