@@ -2,6 +2,7 @@ package com.e2d.odin.adapter.web.oauth;
 
 import com.e2d.odin.application.oauth.ExchangeAuthorizationCode;
 import com.e2d.odin.application.oauth.OAuthError;
+import com.e2d.odin.application.oauth.OAuthSettings;
 import com.e2d.odin.application.oauth.RefreshAccessToken;
 import com.e2d.odin.application.oauth.TokenPair;
 import io.swagger.v3.oas.annotations.Hidden;
@@ -21,16 +22,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class OAuthTokenController {
 
+    private final OAuthSettings settings;
     private final ExchangeAuthorizationCode exchange;
     private final RefreshAccessToken refresh;
 
-    public OAuthTokenController(ExchangeAuthorizationCode exchange, RefreshAccessToken refresh) {
+    public OAuthTokenController(OAuthSettings settings, ExchangeAuthorizationCode exchange,
+            RefreshAccessToken refresh) {
+        this.settings = settings;
         this.exchange = exchange;
         this.refresh = refresh;
     }
 
     @PostMapping(path = "/oauth/token", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<Map<String, Object>> token(@RequestParam MultiValueMap<String, String> form) {
+        settings.issuer();
         String grantType = single(form, "grant_type");
         TokenPair pair = switch (grantType == null ? "" : grantType) {
             case "authorization_code" -> exchange.execute(single(form, "code"), single(form, "client_id"),
