@@ -838,8 +838,15 @@ public class UseCaseConfiguration {
     }
 
     @Bean
-    RetryIntakeClassification retryIntakeClassification(IntakeRepository intake, AuditLog audit) {
-        return new RetryIntakeClassification(intake, audit);
+    RetryIntakeClassification retryIntakeClassification(IntakeRepository intake,
+            PlatformTransactionManager transactionManager, AuditLog audit) {
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        return new RetryIntakeClassification(intake, audit) {
+            @Override
+            public IntakeBatch execute(Actor actor, CompanyId companyId, IntakeBatchId batchId) {
+                return transaction.execute(status -> super.execute(actor, companyId, batchId));
+            }
+        };
     }
 
     @Bean
