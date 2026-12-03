@@ -1,16 +1,24 @@
 import { useState } from 'react';
 import { intake, type S } from '../api/client';
 import { Button } from '../ui/Button';
+import { useConfirm } from '../ui/ConfirmDialog';
 import { EmptyState } from '../ui/EmptyState';
+import { Pagination } from '../ui/Pagination';
 import { Section } from '../ui/Section';
 import { Table, Td, Tr } from '../ui/Table';
+import { sendInChunks } from './candidateDecisions';
 import { Notice } from './Notice';
 import { useProjectTerms } from './projectTerms';
 import { useAction, useLoad } from './useLoad';
+import { usePagedList } from './usePagedList';
 import styles from './Intake.module.css';
 
 export type Step = { companyId: string; batchId: string; projects: S['ProjectView'][]; onChanged: () => void; batch?: S['IntakeBatchView'] };
-type Decide = (decision: S['ProjectDecisionRequest']) => void;
+type Candidate = S['ProjectCandidateView'];
+type Decision = S['ProjectDecisionRequest'];
+type Decide = (decision: Decision) => void;
+type Send = (decisions: Decision[]) => Promise<boolean>;
+type Selection = ReturnType<typeof useSelection>;
 
 const ORIGIN: Record<string, string> = { IMPORTED: 'De la lista del cliente', DISCOVERED: 'De los textos' };
 const STATE: Record<string, string> = { PROPOSED: 'Por decidir', CONFIRMED: 'Confirmado', REJECTED: 'Rechazado' };
@@ -32,13 +40,33 @@ function CandidateActions({ candidate, projects, decide }: { candidate: S['Proje
   );
 }
 
-function CandidateTable({ candidates, projects, decide }: { candidates: S['ProjectCandidateView'][]; projects: S['ProjectView'][]; decide?: Decide }) {
+/** Kept by name: whatever stops being «Por decidir» drops out of `chosen` when painting. */
+function useSelection(undecided: string[]) {
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (name: string, on: boolean) => setSelected((previous) => {
+    const next = new Set(previous);
+    if (on) next.add(name); else next.delete(name);
+    return next;
+  });
+  return { chosen: undecided.filter((name) => selected.has(name)), has: (name: string) => selected.has(name), toggle, set: (names: string[]) => setSelected(new Set(names)) };
+}
+
+function CandidateName({ name, selection }: { name: string; selection?: Selection }) {
+  if (!selection) return name;
+  return (
+    <label className={styles.tools}>
+      <input type="checkbox" aria-label={`Seleccionar ${name}`} checked={selection.has(name)} onChange={(e) => selection.toggle(name, e.target.checked)} />{name}
+    </label>
+  );
+}
+
+function CandidateTable({ candidates, projects, decide, selection }: { candidates: Candidate[]; projects: S['ProjectView'][]; decide?: Decide; selection?: Selection }) {
   const t = useProjectTerms();
   return (
     <Table columns={[t.One, 'Origen', 'Documentos', 'Estado']}>
       {candidates.map((c) => (
         <Tr key={c.name}>
-          <Td label={t.One}>{c.name}</Td><Td label="Origen">{ORIGIN[c.origin] ?? c.origin}</Td>
+          <Td label={t.One}><CandidateName name={c.name} selection={c.state === 'PROPOSED' ? selection : undefined} /></Td><Td label="Origen">{ORIGIN[c.origin] ?? c.origin}</Td>
           <Td label="Documentos">{c.documentCount}</Td><Td label="Estado">{STATE[c.state] ?? c.state}</Td>
           <Td>{c.state === 'PROPOSED' && decide && <CandidateActions candidate={c} projects={projects} decide={decide} />}</Td>
         </Tr>
@@ -47,12 +75,61 @@ function CandidateTable({ candidates, projects, decide }: { candidates: S['Proje
   );
 }
 
-const reading = (n: number) => (n === 1 ? 'Aún se está leyendo 1 documento' : `Aún se están leyendo ${n} documentos`);
+/** The API refuses the whole request if one name is already a project, case aside: those are set aside to merge one by one. */
+function setAsideExisting(names: string[], projects: S['ProjectView'][]) {
+  const existing = new Set(projects.map((p) => p.name.toLowerCase()));
+  return { taken: names.filter((n) => existing.has(n.toLowerCase())), fresh: names.filter((n) => !existing.has(n.toLowerCase())) };
+}
+
+function BulkBar({ undecided, selection, projects, send }: { undecided: string[]; selection: Selection; projects: S['ProjectView'][]; send: Send }) {
+  const confirm = useConfirm();
+  const t = useProjectTerms();
+  const { chosen } = selection;
+  const all = chosen.length === undecided.length;
+  const create = async () => {
+    const { taken, fresh } = setAsideExisting(chosen, projects);
+    const note = taken.length > 0 ? ` ${taken.length} ya existen con ese nombre y no se crean: únelos uno a uno.` : '';
+    if (!(await confirm({ message: `¿Crear ${fresh.length} ${t.many}?${note}`, confirmLabel: 'Crear' }))) return;
+    if (await send(fresh.map((name) => ({ name, decision: 'CREATE' })))) selection.set(taken);
+  };
+  const reject = async () => {
+    if (!(await confirm({ message: `¿Rechazar ${chosen.length} candidatos?`, confirmLabel: 'Rechazar', danger: true }))) return;
+    if (await send(chosen.map((name) => ({ name, decision: 'REJECT' })))) selection.set([]);
+  };
+  return (
+    <div className={styles.body}>
+      <div className={styles.tools}>
+        <label><input type="checkbox" checked={all} onChange={() => selection.set(all ? [] : undecided)} /> {`Seleccionar todos (${undecided.length} por decidir)`}</label>
+        <span>{`${chosen.length} seleccionados`}</span>
+        <Button variant="primary" disabled={chosen.length === 0} onClick={create}>{`Crear ${chosen.length}`}</Button>
+        <Button disabled={chosen.length === 0} onClick={reject}>{`Rechazar ${chosen.length}`}</Button>
+      </div>
+    </div>
+  );
+}
+
+const everything = () => true;
+
+/** Paged in the panel only, without a search box, so «Seleccionar todos» never depends on a filter. */
+function CandidateList({ candidates, projects, decide, send }: { candidates: Candidate[]; projects: S['ProjectView'][]; decide?: Decide; send?: Send }) {
+  const paged = usePagedList(candidates, everything, 10);
+  const undecided = candidates.filter((c) => c.state === 'PROPOSED').map((c) => c.name);
+  const selection = useSelection(undecided);
+  return (
+    <>
+      {send && undecided.length > 0 && <BulkBar undecided={undecided} selection={selection} projects={projects} send={send} />}
+      <CandidateTable candidates={paged.visible} projects={projects} decide={decide} selection={send && selection} />
+      <Pagination label="Páginas de candidatos" page={paged.page} pageCount={paged.pageCount} onPage={paged.setPage} />
+    </>
+  );
+}
+
+const toRead = (n: number) => (n === 1 ? 'Aún queda 1 documento por leer' : `Aún quedan ${n} documentos por leer`);
 
 /** «Lista terminada»: only with every candidate decided and nothing left to read; the API checks it again (409). */
 function FinishList({ batch, undecided, finish }: { batch?: S['IntakeBatchView']; undecided: number; finish: () => void }) {
   if (!batch || batch.state !== 'READING') return null;
-  const missing = undecided > 0 ? `Faltan ${undecided} por decidir` : batch.reading > 0 ? reading(batch.reading) : undefined;
+  const missing = undecided > 0 ? `Faltan ${undecided} por decidir` : batch.reading > 0 ? toRead(batch.reading) : undefined;
   return (
     <div className={styles.tools}>
       <Button variant="primary" disabled={missing !== undefined} onClick={finish}>Lista terminada: clasificar</Button>
@@ -68,8 +145,10 @@ export function IntakeCandidates({ companyId, batchId, projects, onChanged, batc
   const { error, act } = useAction();
   const run = async (fn: () => Promise<unknown>) => { if (await act(fn)) { list.reload(); onChanged(); } };
   const decide: Decide = (d) => run(() => intake.confirmCandidates(companyId, batchId, [d]));
-  // a 409 may come with candidates just found in the texts: reload the list either way
-  const finish = async () => { await act(() => intake.closeList(companyId, batchId)); list.reload(); onChanged(); };
+  // a 409 may come with candidates just found in the texts, or after some chunks went through: reload the list either way
+  const settle = async (fn: () => Promise<unknown>) => { const done = await act(fn); list.reload(); onChanged(); return done; };
+  const finish = () => settle(() => intake.closeList(companyId, batchId));
+  const send: Send = (decisions) => settle(() => sendInChunks(decisions, (chunk) => intake.confirmCandidates(companyId, batchId, chunk)));
   const candidates = list.data?.candidates ?? [];
   const closed = !!batch && (!!batch.projectListClosedAt || batch.state === 'IN_REVIEW' || batch.state === 'CLOSED');
   const undecided = candidates.filter((c) => c.state === 'PROPOSED').length;
@@ -84,7 +163,7 @@ export function IntakeCandidates({ companyId, batchId, projects, onChanged, batc
         <Notice message={list.error ?? error} />
       </div>
       {candidates.length === 0 && !list.error && <EmptyState title="Todavía no hay candidatos" />}
-      {candidates.length > 0 && <CandidateTable candidates={candidates} projects={projects} decide={closed ? undefined : decide} />}
+      {candidates.length > 0 && <CandidateList candidates={candidates} projects={projects} decide={closed ? undefined : decide} send={closed ? undefined : send} />}
     </Section>
   );
 }

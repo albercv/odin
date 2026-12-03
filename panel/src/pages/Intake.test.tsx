@@ -126,7 +126,7 @@ test('theListCannotBeFinishedWhileCandidatesAreUndecided', async () => {
 
 test('theListCannotBeFinishedWhileDocumentsAreBeingRead', async () => {
   show({ [batchRoute]: reading({ reading: 3 }), [`GET ${base}/b1/project-candidates`]: () => decided });
-  expect(await screen.findByText('Aún se están leyendo 3 documentos')).toBeInTheDocument();
+  expect(await screen.findByText('Aún quedan 3 documentos por leer')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Lista terminada: clasificar' })).toBeDisabled();
 });
 
