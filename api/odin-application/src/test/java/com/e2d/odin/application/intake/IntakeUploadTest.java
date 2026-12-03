@@ -238,6 +238,20 @@ class IntakeUploadTest {
     }
 
     @Test
+    void readAndFailedMeanTheSameWithAndWithoutReader() {
+        inBatch(com.e2d.odin.domain.document.DocumentStatus.READY, "a/leido.pdf");
+        inBatch(com.e2d.odin.domain.document.DocumentStatus.FAILED, "a/fallido.pdf");
+        inBatch(com.e2d.odin.domain.document.DocumentStatus.PENDING_READER, "a/escaneo.pdf");
+        GetIntakeBatch withoutReader = new GetIntakeBatch(intake, docs, new InstallationSettings("t", false),
+                new IntakeSettings(true));
+
+        for (GetIntakeBatch view : List.of(get, withoutReader)) {
+            assertThat(view.execute(admin, company, batch.id()).counts().read()).isEqualTo(1);
+            assertThat(view.execute(admin, company, batch.id()).counts().failed()).isEqualTo(1);
+        }
+    }
+
+    @Test
     void aSecondActiveBatchIsAConflict() {
         assertThatThrownBy(() -> start.execute(admin, company, IntakeChannel.COMMAND))
                 .isInstanceOf(ConflictException.class);
@@ -263,6 +277,10 @@ class IntakeUploadTest {
                 .isInstanceOf(ForbiddenException.class);
         assertThatThrownBy(() -> close.execute(worker, company, batch.id())).isInstanceOf(ForbiddenException.class);
         assertThat(docs.all()).isEmpty();
+    }
+
+    private void inBatch(com.e2d.odin.domain.document.DocumentStatus status, String path) {
+        docs.save(Fixtures.document(docs, company, status).withIntake(batch.id(), path));
     }
 
     private void withdraw(Document d) {
