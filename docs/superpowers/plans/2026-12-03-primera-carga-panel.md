@@ -18,7 +18,7 @@
 - Comentarios mínimos; solo el porqué.
 - Ningún commit lleva atribución a Claude. Mensajes de commit en español.
 - Sin tiempo restante ni páginas en el medidor.
-- D-129 intacto: no se toca `IntakeGroups.tsx`.
+- D-129 intacto: en `IntakeGroups.tsx` solo se comparte `sendInChunks` (ver spec).
 
 ## Review Focus
 
