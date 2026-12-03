@@ -8,7 +8,7 @@ Para SERVER-PRO. **Nada de esto se ejecuta sin el sí del propietario**, y cada 
   - Comprobar que la migración `V35__oauth.sql` sigue libre en esa rama (y en `feature/primera-carga-panel`). Si otra rama ya usa `V35`, renumerar antes de desplegar.
   - Regenerar `api/openapi.json` y los `types.ts` si chocan con el encargo 36 (los dos añaden valores al contrato).
 - Anotar el commit que se despliega: `git rev-parse HEAD` en el servidor, en el informe del piloto.
-- Copia de seguridad antes de tocar nada (`make instalacion-actualizar` ya la hace).
+- Copia de seguridad de la base, los originales y `deploy/.env` antes de tocar nada. Si el servidor se actualiza con `make instalacion-actualizar`, la hace él (`deploy/instalacion/desplegar.sh`); si no, hacerla a mano.
 
 ## 1. Configuración (`deploy/.env` del servidor)
 
@@ -45,11 +45,11 @@ Desde fuera del servidor:
 ## 5. Piloto con Claude
 
 1. **Primero, el registro.** Añadir el conector en una cuenta de Claude con la dirección `https://<dominio>/mcp`. Odín no anuncia CIMD, así que Claude debe registrarse por DCR (`POST /oauth/register` con 201 en el registro de la API). Si Claude no se registra, parar y avisar al CTO.
-2. **Marta.** Pegar la clave de Marta (la emite el administrador en el panel de la demo; no pasa por el chat). Preguntar «¿qué comunidades tengo?»: salen solo las suyas.
+2. **Marta.** Pegar la clave de Marta (la emite el administrador en el panel de la demo; no pasa por el chat). Preguntar «¿qué comunidades tengo?»: salen solo las suyas. Si el navegador se queda parado tras pulsar **Conectar** en la página de Odín, mirar en la consola si hay un bloqueo por `form-action` (la página solo deja enviar el formulario a Odín y al origen de la vuelta de Claude) y avisar al CTO: no se ha probado en un navegador real.
 3. **Javier.** En otra cuenta de Claude, con la clave de Javier: ve solo sus dos comunidades.
 4. **Nada fuera de lo publicado.** Preguntar por un documento que no está publicado para esa persona: Claude dice que no consta.
 5. **Retirada.** Revocar la clave de Javier en el panel. Su siguiente pregunta en Claude falla y Claude pide conectar de nuevo.
-6. **IP que ve la API.** En el registro de actividad, la entrada «IA conectada con la clave (conector)» lleva una IP. Si es la del nginx del servidor y no la del navegador, todas las personas comparten el límite de 30 fallos por minuto por IP de la página de la clave. Anotarlo en el informe.
+6. **Registro de actividad.** Sale «IA conectada con la clave (conector)» por cada conexión; en «Ver detalles», el prefijo de la clave y `claude.ai`. La IP no se guarda. Límite por IP: con el nginx del servidor delante, el del panel pasa a la API la dirección desde la que le llega la conexión (`X-Forwarded-For $remote_addr`, sin `real_ip`): la de ese nginx o la de la red de Docker, nunca la del navegador, así que todas las personas comparten el límite de 30 fallos por minuto por IP de la página de la clave, igual que ya pasa con el acceso al panel. El de 5 por clave sí es de cada persona. Anotarlo en el informe; cambiarlo es otra decisión.
 7. **Team.** Si hay una organización Team de prueba, repetir 2 y 3 con el conector añadido por el administrador de la organización.
 
 Criterio de aceptación del encargo: conector añadido con la dirección y entrada con la clave de Marta; con la de Javier, solo sus dos comunidades; nada visible fuera de lo publicado.

@@ -56,7 +56,7 @@ Mientras se usa, Claude renueva el permiso solo, cada hora, sin pedir nada.
 
 Para cortar el acceso de inmediato, la vía segura es **revocar la clave en el panel de Odín**: no depende de Claude.
 
-En el registro de actividad del panel queda cada conexión como «IA conectada con la clave (conector)», con el prefijo de la clave y el sitio al que se conectó (`claude.ai`).
+En el registro de actividad del panel queda cada conexión como «IA conectada con la clave (conector)». En «Ver detalles» salen el prefijo de la clave y el sitio al que se conectó (`claude.ai`).
 
 ## Lo que no cubre
 
