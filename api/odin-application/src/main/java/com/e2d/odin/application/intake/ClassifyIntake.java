@@ -116,12 +116,18 @@ public class ClassifyIntake {
             ClassificationFailureKind kind = e instanceof OutOfMemoryError ? ClassificationFailureKind.OUT_OF_MEMORY
                     : ClassificationFailureKind.ERROR;
             try {
-                intake.save(batch.failClassification(kind, clock.instant()));
+                markFailed(batch, kind);
             } catch (Throwable saving) {
                 failed.addSuppressed(saving);
             }
             throw failed;
         }
+    }
+
+    /** Solo si sigue en lectura: un fallo después de pasarlo a revisión llega con la clasificación ya terminada. */
+    private void markFailed(IntakeBatch batch, ClassificationFailureKind kind) {
+        intake.find(batch.companyId(), batch.id()).filter(b -> b.state() == IntakeState.READING)
+                .ifPresent(b -> intake.save(b.failClassification(kind, clock.instant())));
     }
 
     /** Lo que se sabe de un lote durante una pasada: lo poco de cada documento, nunca su texto. */

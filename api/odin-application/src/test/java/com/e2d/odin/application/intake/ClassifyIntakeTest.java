@@ -765,6 +765,35 @@ class ClassifyIntakeTest {
                 Optional.of(new ClassificationFailure(ClassificationFailureKind.INTERRUPTED, firstPass))));
     }
 
+    /** Falla al mirar si un lote ya en revisión se puede cerrar: la clasificación ya había terminado. */
+    private static final class FailingAfterReview extends InMemoryIntakeRepository {
+        @Override
+        public synchronized List<IntakeProposal> proposals(CompanyId companyId, IntakeBatchId batchId) {
+            if (find(companyId, batchId).map(b -> b.state() == IntakeState.IN_REVIEW).orElse(false)) {
+                throw new IllegalStateException("se cae al cerrar");
+            }
+            return super.proposals(companyId, batchId);
+        }
+    }
+
+    @Test
+    void aFailureAfterTheBatchIsInReviewDoesNotPutItBackToReading() {
+        FailingAfterReview failing = new FailingAfterReview();
+        batch = new StartIntake(failing, orgs, ids, new MutableClock(), new InMemoryAuditLog())
+                .execute(Actors.companyAdmin(company), company, IntakeChannel.PANEL).startReading()
+                .closeProjectList(Actors.companyAdmin(company).userId(), java.time.Instant.EPOCH);
+        failing.save(batch);
+        ClassifyIntake job = new ClassifyIntake(failing, docs, Optional.empty(), ids, new InstallationSettings("t", true),
+                clock, progress);
+
+        assertThatThrownBy(job::execute).isInstanceOf(IntakeClassificationFailed.class)
+                .hasCauseInstanceOf(IllegalStateException.class);
+
+        IntakeBatch after = failing.find(company, batch.id()).orElseThrow();
+        assertThat(after.state()).isEqualTo(IntakeState.IN_REVIEW);
+        assertThat(after.classificationFailed()).isFalse();
+    }
+
     /** La base no deja guardar el fallo: caída, o sin memoria otra vez. */
     private static final class RefusingFailures extends InMemoryIntakeRepository {
         boolean refuse = true;
