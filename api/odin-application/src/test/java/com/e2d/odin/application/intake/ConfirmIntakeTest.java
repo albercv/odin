@@ -107,7 +107,7 @@ class ConfirmIntakeTest {
         place = new PlaceIntakeDocument(effects, new InMemoryAuditLog());
         getBatch = new GetIntakeBatch(intake, docs, new com.e2d.odin.application.shared.InstallationSettings("t", true),
                 new com.e2d.odin.application.shared.IntakeSettings(true),
-                new com.e2d.odin.application.document.ReaderAvailability());
+                new com.e2d.odin.application.document.ReaderAvailability(), new ClassificationProgress());
     }
 
     private Document pending(String title) {

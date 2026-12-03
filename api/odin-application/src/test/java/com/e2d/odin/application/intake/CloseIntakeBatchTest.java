@@ -74,7 +74,7 @@ class CloseIntakeBatchTest {
         place = new PlaceIntakeDocument(effects, audit);
         discard = new DiscardIntakeDocument(docs, new WithdrawDocument(docs, clock, audit), effects, audit);
         get = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true), new IntakeSettings(true),
-                new com.e2d.odin.application.document.ReaderAvailability());
+                new com.e2d.odin.application.document.ReaderAvailability(), new ClassificationProgress());
     }
 
     private Document pending(String title) {

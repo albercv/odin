@@ -94,6 +94,7 @@ import com.e2d.odin.application.intake.IntakeEffects;
 import com.e2d.odin.application.intake.ListIntakeProposals;
 import com.e2d.odin.application.intake.ListOpenIntakeBatches;
 import com.e2d.odin.application.intake.ListProjectCandidates;
+import com.e2d.odin.application.intake.RetryIntakeClassification;
 import com.e2d.odin.application.intake.ListUnplacedDocuments;
 import com.e2d.odin.application.intake.OpenIntakeOriginal;
 import com.e2d.odin.application.intake.PlaceIntakeDocument;
@@ -831,8 +832,14 @@ public class UseCaseConfiguration {
     @Bean
     GetIntakeBatch getIntakeBatch(IntakeRepository intake, DocumentRepository documents,
             InstallationSettings installationSettings, IntakeSettings intakeSettings,
-            ReaderAvailability readerAvailability) {
-        return new GetIntakeBatch(intake, documents, installationSettings, intakeSettings, readerAvailability);
+            ReaderAvailability readerAvailability, ClassificationProgress progress) {
+        return new GetIntakeBatch(intake, documents, installationSettings, intakeSettings, readerAvailability,
+                progress);
+    }
+
+    @Bean
+    RetryIntakeClassification retryIntakeClassification(IntakeRepository intake, AuditLog audit) {
+        return new RetryIntakeClassification(intake, audit);
     }
 
     @Bean

@@ -29,14 +29,16 @@ public class GetIntakeBatch {
     private final InstallationSettings installation;
     private final IntakeSettings settings;
     private final ReaderAvailability readerAvailability;
+    private final ClassificationProgress progress;
 
     public GetIntakeBatch(IntakeRepository intake, DocumentRepository documents, InstallationSettings installation,
-            IntakeSettings settings, ReaderAvailability readerAvailability) {
+            IntakeSettings settings, ReaderAvailability readerAvailability, ClassificationProgress progress) {
         this.intake = intake;
         this.documents = documents;
         this.installation = installation;
         this.settings = settings;
         this.readerAvailability = readerAvailability;
+        this.progress = progress;
     }
 
     public IntakeBatchView execute(Actor actor, CompanyId companyId, IntakeBatchId batchId) {
@@ -48,7 +50,8 @@ public class GetIntakeBatch {
         int toDecide = (int) all.stream().filter(p -> p.state() == DecisionState.PROPOSED).count();
         int unplaced = batch.state() == IntakeState.IN_REVIEW || batch.state() == IntakeState.CLOSED
                 ? UnplacedDocuments.find(intake, documents, companyId, batchId).size() : 0;
-        return new IntakeBatchView(batch, counts, warnings(batch, counts), proposed, unplaced, toDecide);
+        return new IntakeBatchView(batch, counts, warnings(batch, counts), proposed, unplaced, toDecide,
+                progress.current(batchId));
     }
 
     private List<IntakeWarning> warnings(IntakeBatch batch, IntakeCounts counts) {
