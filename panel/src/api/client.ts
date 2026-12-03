@@ -99,6 +99,7 @@ export const intake = {
   discover: (c: string, b: string) => request<S['ProjectCandidates']>('POST', `${ib(c, b)}/project-candidates/discover`),
   close: (c: string, b: string) => request<S['IntakeBatchView']>('POST', `${ib(c, b)}/close`),
   closeList: (c: string, b: string) => request<S['IntakeBatchView']>('POST', `${ib(c, b)}/project-list/close`),
+  retryClassification: (c: string, b: string) => request<S['IntakeBatchView']>('POST', `${ib(c, b)}/classification/retry`),
   confirmCandidates: (c: string, b: string, decisions: S['ProjectDecisionRequest'][]) =>
     request<S['ProjectCandidates']>('POST', `${ib(c, b)}/project-candidates/confirm`, { decisions }),
   proposals: (c: string, b: string) => request<S['IntakeProposalGroups']>('GET', `${ib(c, b)}/proposals`),

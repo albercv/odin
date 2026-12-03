@@ -18,11 +18,12 @@ public class IntakeClassificationScheduler {
         this.classify = classify;
     }
 
+    /** Cualquier fallo, también sin memoria, se registra y el carril sigue: la siguiente pasada se hace igual. */
     @Scheduled(fixedDelayString = "${odin.intake.classify-interval:PT5S}")
     void run() {
         try {
             classify.execute();
-        } catch (RuntimeException e) {
+        } catch (Throwable e) {
             LOG.error("Fallo en la clasificación de la primera carga", e);
         }
     }

@@ -5,8 +5,10 @@ import com.e2d.odin.application.port.IdGenerator;
 import com.e2d.odin.application.port.IntakeDocument;
 import com.e2d.odin.application.port.IntakeRepository;
 import com.e2d.odin.application.port.ProjectProposer;
+import com.e2d.odin.application.intake.ClassificationProgress.Stage;
 import com.e2d.odin.application.shared.InstallationSettings;
 import com.e2d.odin.domain.intake.CaseFileRules;
+import com.e2d.odin.domain.intake.ClassificationFailureKind;
 import com.e2d.odin.domain.intake.DecisionState;
 import com.e2d.odin.domain.intake.DuplicateFinder;
 import com.e2d.odin.domain.intake.TextSimilarity.IdPair;
@@ -68,14 +70,16 @@ public class ClassifyIntake {
     private final InstallationSettings installation;
     private final Clock clock;
     private final int pageSize;
+    private final ClassificationProgress progress;
 
     public ClassifyIntake(IntakeRepository intake, DocumentRepository documents, Optional<ProjectProposer> proposer,
-            IdGenerator ids, InstallationSettings installation, Clock clock) {
-        this(intake, documents, proposer, ids, installation, clock, PAGE_SIZE);
+            IdGenerator ids, InstallationSettings installation, Clock clock, ClassificationProgress progress) {
+        this(intake, documents, proposer, ids, installation, clock, PAGE_SIZE, progress);
     }
 
     public ClassifyIntake(IntakeRepository intake, DocumentRepository documents, Optional<ProjectProposer> proposer,
-            IdGenerator ids, InstallationSettings installation, Clock clock, int pageSize) {
+            IdGenerator ids, InstallationSettings installation, Clock clock, int pageSize,
+            ClassificationProgress progress) {
         this.intake = intake;
         this.documents = documents;
         this.proposer = proposer;
@@ -83,17 +87,47 @@ public class ClassifyIntake {
         this.installation = installation;
         this.clock = clock;
         this.pageSize = pageSize;
+        this.progress = progress;
     }
 
-    /** Clasifica los lotes en lectura y cierra los que ya no tienen nada por decidir (si no, no tendrían salida). */
+    /**
+     * Clasifica los lotes en lectura y cierra los que ya no tienen nada por decidir (si no, no tendrían salida). Un lote
+     * con fallo espera a que lo reintenten; uno con la marca de inicio de una pasada anterior se cortó a mitad.
+     */
     public void execute() {
         for (IntakeBatch batch : intake.findReadingOrInReview()) {
-            if (batch.state() == IntakeState.READING) {
-                classify(batch);
-            } else {
+            if (batch.state() != IntakeState.READING) {
                 IntakeBatches.closeIfDone(intake, documents, batch, clock.instant());
+            } else if (batch.classification().startedAt().isPresent()) { // un lote con fallo nunca tiene marca de inicio
+                intake.save(batch.failClassification(ClassificationFailureKind.INTERRUPTED, clock.instant()));
+            } else if (!batch.classificationFailed()) {
+                classifyOrFail(batch);
             }
         }
+    }
+
+    /** Ningún fallo en silencio: el lote queda marcado y el fallo sube con el lote, aunque no se pueda guardar la marca. */
+    private void classifyOrFail(IntakeBatch batch) {
+        try {
+            classify(batch);
+        } catch (Throwable e) { // también OutOfMemoryError: es el fallo que hay que ver
+            progress.finish(batch.id());
+            IntakeClassificationFailed failed = new IntakeClassificationFailed(batch.id(), batch.companyId(), e);
+            ClassificationFailureKind kind = e instanceof OutOfMemoryError ? ClassificationFailureKind.OUT_OF_MEMORY
+                    : ClassificationFailureKind.ERROR;
+            try {
+                markFailed(batch, kind);
+            } catch (Throwable saving) {
+                failed.addSuppressed(saving);
+            }
+            throw failed;
+        }
+    }
+
+    /** Solo si sigue en lectura: un fallo después de pasarlo a revisión llega con la clasificación ya terminada. */
+    private void markFailed(IntakeBatch batch, ClassificationFailureKind kind) {
+        intake.find(batch.companyId(), batch.id()).filter(b -> b.state() == IntakeState.READING)
+                .ifPresent(b -> intake.save(b.failClassification(kind, clock.instant())));
     }
 
     /** Lo que se sabe de un lote durante una pasada: lo poco de cada documento, nunca su texto. */
@@ -134,9 +168,10 @@ public class ClassifyIntake {
         if (proposer.isPresent() && readerBusy) {
             return;
         }
+        intake.save(batch.startClassification(clock.instant()));
         Run run = start(batch);
-        proposeAll(run);
-        linkCases(run);
+        proposeAll(run, counts.read());
+        linkCases(run, counts.read());
         findDuplicates(run);
         finish(batch);
     }
@@ -154,25 +189,30 @@ public class ClassifyIntake {
     }
 
     private void finish(IntakeBatch batch) {
+        progress.finish(batch.id());
         IntakeBatch inReview = batch.finishReading();
         intake.save(inReview);
         IntakeBatches.closeIfDone(intake, documents, inReview, clock.instant());
     }
 
-    /** Recorre los documentos del lote por tandas, en orden de llegada. */
-    private void forEachPage(Run run, Consumer<List<IntakeDocument>> action) {
+    /** Recorre los documentos del lote por tandas, en orden de llegada, y cuenta los hechos de la etapa. */
+    private void forEachPage(Run run, Stage stage, int total, Consumer<List<IntakeDocument>> action) {
         long after = 0;
+        int done = 0;
+        progress.advance(run.batch.id(), stage, done, total, clock.instant());
         List<IntakeDocument> page = documents.intakeReadyDocuments(run.company(), run.batch.id(), after, pageSize);
         while (!page.isEmpty()) {
             action.accept(page);
+            done += page.size();
+            progress.advance(run.batch.id(), stage, done, total, clock.instant());
             after = page.get(page.size() - 1).seq();
             page = documents.intakeReadyDocuments(run.company(), run.batch.id(), after, pageSize);
         }
     }
 
     /** Primera pasada: las propuestas de cada documento y su tipo, guardadas por tandas. */
-    private void proposeAll(Run run) {
-        forEachPage(run, page -> {
+    private void proposeAll(Run run, int total) {
+        forEachPage(run, Stage.PROPOSALS, total, page -> {
             Map<DocumentId, String> types = new HashMap<>();
             for (IntakeDocument d : page) {
                 if (!run.done.contains(d.id())) {
@@ -302,7 +342,7 @@ public class ClassifyIntake {
     }
 
     /** Segunda pasada: un documento que cita el número de una ficha de caso del mismo proyecto propuesto. */
-    private void linkCases(Run run) {
+    private void linkCases(Run run, int total) {
         Map<String, List<CaseCard>> cards = new HashMap<>();
         run.caseNumbers.forEach((id, number) -> {
             String project = run.projectOf.get(id);
@@ -313,7 +353,7 @@ public class ClassifyIntake {
         if (cards.isEmpty()) {
             return;
         }
-        forEachPage(run, page -> {
+        forEachPage(run, Stage.CASE_LINKS, total, page -> {
             page.forEach(d -> cards.getOrDefault(run.projectOf.get(d.id()), List.of()).forEach(card -> link(run, d, card)));
             save(run, Map.of());
         });
@@ -340,6 +380,9 @@ public class ClassifyIntake {
      * caso es un lote sin ningún proyecto confirmado. Si un grupo no cupiera, juzgar por tandas de parejas.
      */
     private void findDuplicates(Run run) {
+        int done = 0;
+        int total = run.signatures.size();
+        progress.advance(run.batch.id(), Stage.DUPLICATES, done, total, clock.instant());
         for (List<DuplicateFinder.Signature> group : run.signatures.values()) {
             List<IdPair> pairs = DuplicateFinder.pairs(group);
             Map<String, DuplicateFinder.Prepared> prepared = prepare(run, pairs);
@@ -347,6 +390,7 @@ public class ClassifyIntake {
                     .flatMap(p -> DuplicateFinder.judge(prepared.get(p.first()), prepared.get(p.second())).stream())
                     .filter(dup -> !dup.reason().isBlank()).forEach(dup -> run.made.add(duplicate(run, dup)));
             save(run, Map.of());
+            progress.advance(run.batch.id(), Stage.DUPLICATES, ++done, total, clock.instant());
         }
     }
 

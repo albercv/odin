@@ -473,3 +473,17 @@ test('withASingleBatchThereIsNoPicker', async () => {
   await screen.findByText('Subidos');
   expect(screen.queryByLabelText('Carga a revisar')).toBeNull();
 });
+
+test('aBatchWhoseClassificationFailedOffersRetryAndReloadsTheBatch', async () => {
+  const retry = `POST ${base}/b1/classification/retry`;
+  const calls = show({ [batchRoute]: reading({ classificationFailure: 'INTERRUPTED', classificationFailedAt: '2026-12-03T10:00:00Z' }), [retry]: () => batch({ state: 'READING' }) });
+  await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+  await waitFor(() => expect(calls.filter((c) => c.key === batchRoute)).toHaveLength(2));
+  expect(called(calls, retry)).toBe(true);
+});
+
+test('theClassificationIsShownOnlyWhileReading', async () => {
+  show({ [batchRoute]: () => batch({ classificationFailure: 'ERROR' }) });
+  await screen.findByText('Subidos');
+  expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+});

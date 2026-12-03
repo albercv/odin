@@ -36,7 +36,7 @@ public class InMemoryIntakeRepository implements IntakeRepository {
         IntakeBatch b = batches.get(id);
         batches.put(id, new IntakeBatch(b.id(), b.companyId(), b.startedBy(), b.channel(), b.state(), b.createdAt(),
                 b.closedAt(), b.closedBy(), b.alreadyThere() + (discarded ? 0 : 1), b.discarded() + (discarded ? 1 : 0),
-                b.projectListClosedBy(), b.projectListClosedAt()));
+                b.projectListClosedBy(), b.projectListClosedAt(), b.classification()));
     }
 
     @Override
