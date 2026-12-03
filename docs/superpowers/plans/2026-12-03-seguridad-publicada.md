@@ -41,8 +41,7 @@ Diseño: `docs/superpowers/specs/2026-12-03-seguridad-publicada-design.md`. Feat
    - Código: `Responses.AdminMe` y `SessionController.me`.
    - Contrato: regenerar `api/openapi.json` (`-Dodin.updateOpenApi=true`) y los `types.ts` del panel y del MCP.
 5. **Panel.** Prueba en `AppShell.test.tsx`: aviso visible con `readerRejectsToken`, ausente sin él. Código: aviso en `AppShell`; `readerRejectsToken: false` en los `Me` de las pruebas.
-6. **Lector de prueba.** `reader-stub.mjs` exige un secreto si se arranca con `READER_STUB_TOKEN`, para la pila desechable. Sin la variable, como ahora.
-7. Verificación: `make check-api`, `make check-panel` y `make check-mcp`.
+6. Verificación: `make check-api`, `make check-panel` y `make check-mcp`.
 
 ## Tarea 3 · `task/seguridad-publicada/guia`
 
@@ -50,7 +49,7 @@ Diseño: `docs/superpowers/specs/2026-12-03-seguridad-publicada-design.md`. Feat
 2. Pila desechable detrás de un proxy, sobre una unión local (sin subir) de la feature con #51:
    - nginx delante;
    - visitantes desde contenedores con IP distintas, uno con IP no privada que falsea la cabecera;
-   - `/mcp`, la página de la clave, alta por el panel, documentación, cookie con origen `https`, lector con secreto equivocado.
+   - `/mcp`, la página de la clave, alta por el panel, documentación, cookie con origen `https`, lector con secreto equivocado (un lector falso que responde 401, solo en la pila).
    - Resultados en el registro técnico (repo OCR). La pila se baja al acabar.
 
 ## Al terminar

@@ -6002,9 +6002,12 @@
           },
           "scannedDocumentsSupported" : {
             "type" : "boolean"
+          },
+          "readerRejectsToken" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "companies", "displayName", "firstName", "personCode", "role", "scannedDocumentsSupported", "userId" ]
+        "required" : [ "companies", "displayName", "firstName", "personCode", "readerRejectsToken", "role", "scannedDocumentsSupported", "userId" ]
       },
       "CompanyRef" : {
         "type" : "object",

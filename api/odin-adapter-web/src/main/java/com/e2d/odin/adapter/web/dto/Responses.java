@@ -97,12 +97,13 @@ public final class Responses {
     /** {@code companyId} solo viene si administra una única empresa: el panel entra directamente en ella. */
     public record AdminMe(UUID userId, String displayName, String firstName, @Nullable String lastName,
             String personCode, Role role, @Nullable UUID companyId, List<CompanyRef> companies,
-            boolean scannedDocumentsSupported) {
-        public static AdminMe from(Actor a, User person, List<Company> administered, boolean scannedDocumentsSupported) {
+            boolean scannedDocumentsSupported, boolean readerRejectsToken) {
+        public static AdminMe from(Actor a, User person, List<Company> administered, boolean scannedDocumentsSupported,
+                boolean readerRejectsToken) {
             UUID onlyCompany = administered.size() == 1 && !a.isGroupAdmin() ? administered.get(0).id().value() : null;
             return new AdminMe(a.userId().value(), a.displayName(), person.firstName(), person.lastName().orElse(null),
                     person.personCode(), a.role(), onlyCompany,
-                    administered.stream().map(CompanyRef::from).toList(), scannedDocumentsSupported);
+                    administered.stream().map(CompanyRef::from).toList(), scannedDocumentsSupported, readerRejectsToken);
         }
     }
 

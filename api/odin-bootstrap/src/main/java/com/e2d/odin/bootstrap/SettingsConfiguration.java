@@ -1,5 +1,6 @@
 package com.e2d.odin.bootstrap;
 
+import com.e2d.odin.application.document.ReaderTokenStatus;
 import com.e2d.odin.application.link.LinkSettings;
 import com.e2d.odin.application.shared.CaseFileSettings;
 import com.e2d.odin.application.shared.InstallationSettings;
@@ -28,6 +29,12 @@ public class SettingsConfiguration {
     InstallationSettings installationSettings(@Value("${odin.setup-token:}") String setupToken,
             @Value("${odin.reader.url:}") String readerUrl) {
         return new InstallationSettings(setupToken, !readerUrl.isBlank());
+    }
+
+    /** Siempre, aunque no haya lector: el panel lo lee para avisar si el lector rechaza el secreto. */
+    @Bean
+    ReaderTokenStatus readerTokenStatus() {
+        return new ReaderTokenStatus();
     }
 
     @Bean

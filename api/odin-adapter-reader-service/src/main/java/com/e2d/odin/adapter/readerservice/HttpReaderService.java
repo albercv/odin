@@ -1,5 +1,6 @@
 package com.e2d.odin.adapter.readerservice;
 
+import com.e2d.odin.application.document.ReaderTokenStatus;
 import com.e2d.odin.application.port.DocumentTooLargeForReaderException;
 import com.e2d.odin.application.port.ReadResult;
 import com.e2d.odin.application.port.ReaderFailedException;
@@ -41,14 +42,16 @@ public class HttpReaderService implements ReaderService {
     private final Duration connectTimeout;
     private final Optional<String> token;
     private final HttpClient client;
+    private final ReaderTokenStatus tokenStatus;
 
     public HttpReaderService(URI baseUrl, Duration readTimeout, Duration connectTimeout, Optional<String> token,
-            HttpClient client) {
+            HttpClient client, ReaderTokenStatus tokenStatus) {
         this.baseUrl = baseUrl;
         this.readTimeout = readTimeout;
         this.connectTimeout = connectTimeout;
         this.token = token;
         this.client = client;
+        this.tokenStatus = tokenStatus;
     }
 
     @Override
@@ -57,8 +60,16 @@ public class HttpReaderService implements ReaderService {
             // mientras el puente lee, acepta la conexión pero no responde: el tiempo límite va en la petición
             HttpResponse<String> response = client.send(request("/health", connectTimeout).GET().build(),
                     BodyHandlers.ofString(StandardCharsets.UTF_8));
-            return response.statusCode() == 200 && "ok".equals(MAPPER.readTree(response.body()).path("status")
-                    .asString(""));
+            if (response.statusCode() == 401) {
+                tokenRejected();
+                return false;
+            }
+            boolean ready = response.statusCode() == 200 && "ok".equals(MAPPER.readTree(response.body())
+                    .path("status").asString(""));
+            if (ready && tokenStatus.update(false)) {
+                LOG.log(System.Logger.Level.INFO, "El servicio lector vuelve a aceptar el secreto");
+            }
+            return ready;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
@@ -92,8 +103,16 @@ public class HttpReaderService implements ReaderService {
     }
 
     private ReadResult unauthorized() {
-        LOG.log(System.Logger.Level.ERROR, "El servicio lector rechaza el secreto (401): revisa ODIN_READER_TOKEN");
+        tokenRejected();
         throw new ReaderUnavailableException("El servicio lector rechaza el secreto (401)", null);
+    }
+
+    /** Un fallo de configuración: se registra al aparecer, no en cada comprobación del carril. */
+    private void tokenRejected() {
+        if (tokenStatus.update(true)) {
+            LOG.log(System.Logger.Level.ERROR, "El servicio lector rechaza el secreto (401): revisa ODIN_READER_TOKEN. "
+                    + "Los escaneos esperan sin leerse hasta corregirlo");
+        }
     }
 
     private HttpRequest.Builder request(String path, Duration timeout) {
