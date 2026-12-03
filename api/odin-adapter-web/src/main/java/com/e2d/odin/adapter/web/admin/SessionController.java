@@ -18,6 +18,7 @@ import com.e2d.odin.domain.shared.ValidationException;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -41,10 +42,11 @@ public class SessionController {
     private final DescribeAdmin describeAdmin;
     private final InstallationSettings installation;
     private final ClientAddress addresses;
+    private final boolean secureCookie;
 
     public SessionController(LogInAdmin logIn, LogOutAdmin logOut, LoginRateLimiter limiter,
             ListCompanies listCompanies, DescribeAdmin describeAdmin, InstallationSettings installation,
-            ClientAddress addresses) {
+            ClientAddress addresses, @Value("${odin.panel-origin:}") String panelOrigin) {
         this.logIn = logIn;
         this.logOut = logOut;
         this.limiter = limiter;
@@ -52,6 +54,8 @@ public class SessionController {
         this.describeAdmin = describeAdmin;
         this.installation = installation;
         this.addresses = addresses;
+        // el TLS termina antes del panel: el origen configurado dice si el panel se usa por https
+        this.secureCookie = panelOrigin.strip().regionMatches(true, 0, "https://", 0, "https://".length());
     }
 
     @PostMapping("/session")
@@ -91,8 +95,8 @@ public class SessionController {
                 installation.scannedDocumentsSupported());
     }
 
-    private static ResponseCookie cookie(String value, boolean expire) {
-        return ResponseCookie.from(ActorResolutionFilter.SESSION_COOKIE, value).httpOnly(true).sameSite("Strict")
-                .path("/").maxAge(expire ? 0 : -1).build();
+    private ResponseCookie cookie(String value, boolean expire) {
+        return ResponseCookie.from(ActorResolutionFilter.SESSION_COOKIE, value).httpOnly(true).secure(secureCookie)
+                .sameSite("Strict").path("/").maxAge(expire ? 0 : -1).build();
     }
 }
