@@ -6,6 +6,7 @@ import com.e2d.odin.adapter.web.security.ActorResolutionFilter;
 import com.e2d.odin.adapter.web.security.ClientAddress;
 import com.e2d.odin.adapter.web.security.CurrentActor;
 import com.e2d.odin.adapter.web.security.LoginRateLimiter;
+import com.e2d.odin.application.document.ReaderTokenStatus;
 import com.e2d.odin.application.identity.DescribeAdmin;
 import com.e2d.odin.application.identity.LogInAdmin;
 import com.e2d.odin.application.identity.LogOutAdmin;
@@ -43,10 +44,12 @@ public class SessionController {
     private final InstallationSettings installation;
     private final ClientAddress addresses;
     private final boolean secureCookie;
+    private final ReaderTokenStatus readerToken;
 
     public SessionController(LogInAdmin logIn, LogOutAdmin logOut, LoginRateLimiter limiter,
             ListCompanies listCompanies, DescribeAdmin describeAdmin, InstallationSettings installation,
-            ClientAddress addresses, @Value("${odin.panel-origin:}") String panelOrigin) {
+            ClientAddress addresses, @Value("${odin.panel-origin:}") String panelOrigin,
+            ReaderTokenStatus readerToken) {
         this.logIn = logIn;
         this.logOut = logOut;
         this.limiter = limiter;
@@ -54,6 +57,7 @@ public class SessionController {
         this.describeAdmin = describeAdmin;
         this.installation = installation;
         this.addresses = addresses;
+        this.readerToken = readerToken;
         // el TLS termina antes del panel: el origen configurado dice si el panel se usa por https
         this.secureCookie = panelOrigin.strip().regionMatches(true, 0, "https://", 0, "https://".length());
     }
@@ -92,7 +96,7 @@ public class SessionController {
     @GetMapping("/me")
     public Responses.AdminMe me(@RequestAttribute(CurrentActor.ATTRIBUTE) Actor actor) {
         return Responses.AdminMe.from(actor, describeAdmin.execute(actor), listCompanies.execute(actor),
-                installation.scannedDocumentsSupported());
+                installation.scannedDocumentsSupported(), readerToken.rejected());
     }
 
     private ResponseCookie cookie(String value, boolean expire) {

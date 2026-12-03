@@ -7,7 +7,7 @@ import { renderWithProviders } from '../ui/renderWithProviders';
 
 const acme = { id: 'c1', name: 'Acme', code: 'ACM', codeReviewed: true, projectLabel: { singular: 'proyecto', plural: 'proyectos', feminine: false } };
 const beta = { id: 'c2', name: 'Beta', code: 'BET', codeReviewed: true, projectLabel: { singular: 'proyecto', plural: 'proyectos', feminine: false } };
-const me = { userId: 'u1', displayName: 'Ana', firstName: 'Ana', personCode: 'AAAA', role: 'GROUP_ADMIN' as const, companies: [acme, beta], scannedDocumentsSupported: false };
+const me = { userId: 'u1', displayName: 'Ana', firstName: 'Ana', personCode: 'AAAA', role: 'GROUP_ADMIN' as const, companies: [acme, beta], scannedDocumentsSupported: false, readerRejectsToken: false };
 const quiet = { pendingDocuments: 0, window: { always: true }, timezone: 'Europe/Madrid' };
 
 async function openAs(link: string, routes: Record<string, () => unknown>) {
@@ -100,4 +100,17 @@ test('theChosenCompanyWordForProjectsReachesTheScreens', async () => {
   expect(await screen.findByRole('heading', { name: 'Proyectos' })).toBeInTheDocument();
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Empresa' }), 'Beta');
   expect(await screen.findByRole('heading', { name: 'Comunidades' })).toBeInTheDocument();
+});
+
+test('warnsEveryPageWhenTheReaderRejectsTheInstallationToken', async () => {
+  mockFetch({ 'GET /v1/admin/companies': () => [] });
+  renderWithProviders(<AppShell me={{ ...me, readerRejectsToken: true }} onLogout={() => {}} onPasswordChanged={() => {}} onProfileChanged={() => {}} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('El lector OCR rechaza el secreto de esta instalación');
+});
+
+test('saysNothingAboutTheReaderWhenItAcceptsTheToken', async () => {
+  mockFetch({ 'GET /v1/admin/companies': () => [] });
+  renderWithProviders(<AppShell me={me} onLogout={() => {}} onPasswordChanged={() => {}} onProfileChanged={() => {}} />);
+  expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+  expect(screen.queryByText(/lector OCR rechaza/)).not.toBeInTheDocument();
 });

@@ -2286,6 +2286,7 @@ export interface components {
             companyId?: string;
             companies: components["schemas"]["CompanyRef"][];
             scannedDocumentsSupported: boolean;
+            readerRejectsToken: boolean;
         };
         CompanyRef: {
             /** Format: uuid */

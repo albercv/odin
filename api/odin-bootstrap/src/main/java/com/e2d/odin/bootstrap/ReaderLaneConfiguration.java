@@ -2,6 +2,7 @@ package com.e2d.odin.bootstrap;
 
 import com.e2d.odin.adapter.readerservice.HttpReaderService;
 import com.e2d.odin.application.document.ProcessDocumentsWithReader;
+import com.e2d.odin.application.document.ReaderTokenStatus;
 import com.e2d.odin.application.port.DocumentRepository;
 import com.e2d.odin.application.port.OriginalFileStore;
 import com.e2d.odin.application.port.ReaderService;
@@ -26,10 +27,10 @@ public class ReaderLaneConfiguration {
     ReaderService readerService(@Value("${odin.reader.url}") URI url,
             @Value("${odin.reader.timeout:PT30M}") Duration timeout,
             @Value("${odin.reader.connect-timeout:PT5S}") Duration connectTimeout,
-            @Value("${odin.reader.token:}") String token) {
+            @Value("${odin.reader.token:}") String token, ReaderTokenStatus tokenStatus) {
         HttpClient client = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         return new HttpReaderService(url, timeout, connectTimeout, Optional.of(token).filter(value -> !value.isBlank()),
-                client);
+                client, tokenStatus);
     }
 
     @Bean

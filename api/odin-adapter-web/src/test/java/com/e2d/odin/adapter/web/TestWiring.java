@@ -194,6 +194,12 @@ public class TestWiring {
     final FakeSecretHasher secrets = new FakeSecretHasher();
     final FakePasswordHasher passwords = new FakePasswordHasher();
     final InMemoryOriginalFileStore files = new InMemoryOriginalFileStore();
+    final com.e2d.odin.application.document.ReaderTokenStatus readerToken =
+            new com.e2d.odin.application.document.ReaderTokenStatus();
+
+    @Bean com.e2d.odin.application.document.ReaderTokenStatus readerTokenStatus() {
+        return readerToken;
+    }
 
     @Bean InstallationSettings installationSettings() {
         return new InstallationSettings("setup-secret", true);
