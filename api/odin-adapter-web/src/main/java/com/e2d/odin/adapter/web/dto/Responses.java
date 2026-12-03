@@ -646,6 +646,8 @@ public final class Responses {
                         "No hay lector OCR: los escaneos no se leen y esperan en «Sin ubicar»; el resto se clasifica");
                 case NO_LOCAL_MODEL -> new IntakeWarningView(warning.name(),
                         "No hay modelo local: solo se propondrá con las reglas");
+                case READER_NOT_RESPONDING -> new IntakeWarningView(warning.name(),
+                        "El lector OCR no responde: los escaneos esperan a que vuelva y se leerán entonces");
                 case PROJECT_LIST_NOT_CONFIRMED -> new IntakeWarningView(warning.name(),
                         "Falta terminar la lista de proyectos: hasta entonces no se clasifica");
             };

@@ -34,6 +34,7 @@ import com.e2d.odin.application.casefile.ListCaseFileEvents;
 import com.e2d.odin.application.casefile.ReadCaseFile;
 import com.e2d.odin.application.casefile.RemoveFromCaseFile;
 import com.e2d.odin.application.casefile.UploadToCaseFile;
+import com.e2d.odin.application.document.ReaderAvailability;
 import com.e2d.odin.application.document.GetDocument;
 import com.e2d.odin.application.document.ListCompanyDocuments;
 import com.e2d.odin.application.document.MarkCaseDocuments;
@@ -814,10 +815,17 @@ public class UseCaseConfiguration {
         };
     }
 
+    /** Siempre, aunque no haya carril del lector: lo lee {@link GetIntakeBatch}. */
+    @Bean
+    ReaderAvailability readerAvailability() {
+        return new ReaderAvailability();
+    }
+
     @Bean
     GetIntakeBatch getIntakeBatch(IntakeRepository intake, DocumentRepository documents,
-            InstallationSettings installationSettings, IntakeSettings intakeSettings) {
-        return new GetIntakeBatch(intake, documents, installationSettings, intakeSettings);
+            InstallationSettings installationSettings, IntakeSettings intakeSettings,
+            ReaderAvailability readerAvailability) {
+        return new GetIntakeBatch(intake, documents, installationSettings, intakeSettings, readerAvailability);
     }
 
     @Bean

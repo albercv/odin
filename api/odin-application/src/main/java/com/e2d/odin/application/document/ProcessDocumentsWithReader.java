@@ -32,18 +32,22 @@ public class ProcessDocumentsWithReader {
     private final ReaderService reader;
     private final ReaderSettings settings;
     private final Clock clock;
+    private final ReaderAvailability availability;
 
     public ProcessDocumentsWithReader(DocumentRepository documents, OriginalFileStore files, ReaderService reader,
-            ReaderSettings settings, Clock clock) {
+            ReaderSettings settings, Clock clock, ReaderAvailability availability) {
         this.documents = documents;
         this.files = files;
         this.reader = reader;
         this.settings = settings;
         this.clock = clock;
+        this.availability = availability;
     }
 
     public boolean processNext() {
-        if (!reader.isAvailable()) {
+        boolean available = reader.isAvailable();
+        availability.record(available);
+        if (!available) {
             return false;
         }
         Optional<Document> claimed = documents.claimNextForReader(clock.instant(), settings.staleAfter(),

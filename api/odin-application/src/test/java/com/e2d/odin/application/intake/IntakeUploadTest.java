@@ -4,6 +4,7 @@ import com.e2d.odin.application.fake.InMemoryAuditLog;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.e2d.odin.application.document.ReaderAvailability;
 import com.e2d.odin.application.document.UploadDocument;
 import com.e2d.odin.application.fake.Actors;
 import com.e2d.odin.application.fake.Fixtures;
@@ -48,8 +49,9 @@ class IntakeUploadTest {
     private final StartIntake start = new StartIntake(intake, orgs, ids, clock, new InMemoryAuditLog());
     private final AddFileToIntake addFile = new AddFileToIntake(intake, upload, new InMemoryAuditLog());
     private final CloseIntakeUpload close = new CloseIntakeUpload(intake, new InMemoryAuditLog());
+    private final ReaderAvailability availability = new ReaderAvailability();
     private final GetIntakeBatch get = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-            new IntakeSettings(true));
+            new IntakeSettings(true), availability);
     private final CompanyId company = Fixtures.company(orgs);
     private final CompanyId other = Fixtures.company(orgs);
     private final Actor admin = Actors.companyAdmin(company);
@@ -189,11 +191,11 @@ class IntakeUploadTest {
     @Test
     void warningsAppearOnlyWhenTheReaderOrTheLocalModelAreMissing() {
         GetIntakeBatch bare = new GetIntakeBatch(intake, docs, new InstallationSettings("t", false),
-                new IntakeSettings(false));
+                new IntakeSettings(false), availability);
         GetIntakeBatch complete = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-                new IntakeSettings(true));
+                new IntakeSettings(true), availability);
         GetIntakeBatch noModel = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-                new IntakeSettings(false));
+                new IntakeSettings(false), availability);
 
         assertThat(bare.execute(admin, company, batch.id()).warnings())
                 .containsExactly(IntakeWarning.NO_READER, IntakeWarning.NO_LOCAL_MODEL);
@@ -204,7 +206,7 @@ class IntakeUploadTest {
     @Test
     void aReadingBatchWarnsUntilItsProjectListIsClosedEvenWithConfirmedCandidates() {
         GetIntakeBatch complete = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-                new IntakeSettings(true));
+                new IntakeSettings(true), availability);
         assertThat(complete.execute(admin, company, batch.id()).warnings()).isEmpty();
         IntakeBatch reading = batch.startReading();
         intake.save(reading);
@@ -229,9 +231,9 @@ class IntakeUploadTest {
         Document text = Fixtures.document(docs, company, com.e2d.odin.domain.document.DocumentStatus.PROCESSING);
         docs.save(text.withIntake(batch.id(), "a/texto.pdf"));
         GetIntakeBatch withReader = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-                new IntakeSettings(true));
+                new IntakeSettings(true), availability);
         GetIntakeBatch withoutReader = new GetIntakeBatch(intake, docs, new InstallationSettings("t", false),
-                new IntakeSettings(true));
+                new IntakeSettings(true), availability);
 
         assertThat(withReader.execute(admin, company, batch.id()).counts().reading()).isEqualTo(2);
         assertThat(withoutReader.execute(admin, company, batch.id()).counts().reading()).isEqualTo(1);
@@ -243,12 +245,44 @@ class IntakeUploadTest {
         inBatch(com.e2d.odin.domain.document.DocumentStatus.FAILED, "a/fallido.pdf");
         inBatch(com.e2d.odin.domain.document.DocumentStatus.PENDING_READER, "a/escaneo.pdf");
         GetIntakeBatch withoutReader = new GetIntakeBatch(intake, docs, new InstallationSettings("t", false),
-                new IntakeSettings(true));
+                new IntakeSettings(true), availability);
 
         for (GetIntakeBatch view : List.of(get, withoutReader)) {
             assertThat(view.execute(admin, company, batch.id()).counts().read()).isEqualTo(1);
             assertThat(view.execute(admin, company, batch.id()).counts().failed()).isEqualTo(1);
         }
+    }
+
+    @Test
+    void warnsThatTheReaderDoesNotRespondOnlyWithScansWaiting() {
+        GetIntakeBatch withoutReader = new GetIntakeBatch(intake, docs, new InstallationSettings("t", false),
+                new IntakeSettings(true), availability);
+        availability.record(false);
+        assertThat(get.execute(admin, company, batch.id()).warnings()).isEmpty();
+
+        Document scan = inBatch(com.e2d.odin.domain.document.DocumentStatus.PENDING_READER, "a/escaneo.pdf");
+        assertThat(get.execute(admin, company, batch.id()).warnings())
+                .containsExactly(IntakeWarning.READER_NOT_RESPONDING);
+        assertThat(withoutReader.execute(admin, company, batch.id()).warnings())
+                .doesNotContain(IntakeWarning.READER_NOT_RESPONDING);
+        GetIntakeBatch unknown = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
+                new IntakeSettings(true), new ReaderAvailability());
+        assertThat(unknown.execute(admin, company, batch.id()).warnings()).isEmpty();
+
+        withdraw(scan);
+        assertThat(get.execute(admin, company, batch.id()).warnings()).isEmpty();
+    }
+
+    @Test
+    void theReaderWarningGoesAfterTheLocalModelAndBeforeTheProjectList() {
+        GetIntakeBatch noModel = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
+                new IntakeSettings(false), availability);
+        inBatch(com.e2d.odin.domain.document.DocumentStatus.PENDING_READER, "a/escaneo.pdf");
+        availability.record(false);
+        intake.save(batch.startReading());
+
+        assertThat(noModel.execute(admin, company, batch.id()).warnings()).containsExactly(IntakeWarning.NO_LOCAL_MODEL,
+                IntakeWarning.READER_NOT_RESPONDING, IntakeWarning.PROJECT_LIST_NOT_CONFIRMED);
     }
 
     @Test
@@ -279,8 +313,10 @@ class IntakeUploadTest {
         assertThat(docs.all()).isEmpty();
     }
 
-    private void inBatch(com.e2d.odin.domain.document.DocumentStatus status, String path) {
-        docs.save(Fixtures.document(docs, company, status).withIntake(batch.id(), path));
+    private Document inBatch(com.e2d.odin.domain.document.DocumentStatus status, String path) {
+        Document d = Fixtures.document(docs, company, status).withIntake(batch.id(), path);
+        docs.save(d);
+        return d;
     }
 
     private void withdraw(Document d) {
