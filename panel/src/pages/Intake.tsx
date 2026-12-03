@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, intake, type S } from '../api/client';
 import { IntakeClose } from '../components/IntakeClose';
 import { IntakeCandidates, type Step } from '../components/IntakeCandidates';
+import { IntakeClassification } from '../components/IntakeClassification';
 import { IntakeGroups } from '../components/IntakeGroups';
 import { IntakeSummary } from '../components/IntakeSummary';
 import { IntakeUnplaced } from '../components/IntakeUnplaced';
@@ -60,6 +61,7 @@ function Batch({ companyId, batchId, onClosed }: { companyId: string; batchId: s
     <>
       <Notice message={batch.error ?? projects.error} />
       {batch.data && <IntakeSummary batch={batch.data} />}
+      {batch.data?.state === 'READING' && <IntakeClassification companyId={companyId} batch={batch.data} onRetried={batch.reload} />}
       {batch.data?.state === 'IN_REVIEW' && <IntakeClose companyId={companyId} batch={batch.data} onClosed={closeBatch} />}
       {batch.data?.state === 'CLOSED' ? <IntakeUnplaced {...props} /> : <Steps step={step} setStep={setStep} {...props} />}
     </>
