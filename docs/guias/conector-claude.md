@@ -6,7 +6,7 @@ Las peticiones van de Claude al servidor de Odín de la empresa. E2D no está en
 
 ## Qué hace falta
 
-- **La dirección del conector**: la del panel de Odín con `/mcp` al final, por ejemplo `https://odin.ejemplo.test/mcp`. Hay que copiarla tal cual, sin barra final. La da quien administra Odín.
+- **La dirección del conector**: la dirección pública de Odín con `/mcp` al final, por ejemplo `https://odin.ejemplo.test/mcp`. Hay que copiarla tal cual, sin barra final. La da quien administra Odín.
 - **La clave personal del trabajador** (empieza por `odin_`). La emite el administrador de Odín en el panel, en la ficha de la persona. Es la misma clave que usa el conector de escritorio.
 - En Odín, el conector encendido (`ODIN_OAUTH_ISSUER` configurado). Si no lo está, Claude no encuentra el conector.
 
@@ -61,4 +61,4 @@ En el registro de actividad del panel queda cada conexión como «IA conectada c
 ## Lo que no cubre
 
 - Claude Code: su vuelta es en `localhost`, que este conector no admite. En Claude Code se sigue usando el MCP local con la clave.
-- La dirección del conector tiene que ser pública por https. Es la del panel, que ya publica quien instala Odín.
+- La dirección del conector tiene que ser pública por https. En la instalación de una empresa solo se publican `/mcp`, `/.well-known/oauth-*` y `/oauth/`: el panel y la API de administración siguen en la red local. En la demo del servidor de E2D el panel ya es público. Cómo se publica cada oficina (túnel o publicación directa) está pendiente (D-096).
