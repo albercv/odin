@@ -19,7 +19,7 @@ test('offersEveryCompanyWithTheCurrentOneSelected', async () => {
 });
 
 test('switchingLoadsTheOtherCompany', async () => {
-  const me = { userId: 'u2', displayName: 'Bea', firstName: 'Bea', personCode: 'BBBB', role: 'COMPANY_ADMIN' as const, companyId: 'c1', companies: [acme, beta], scannedDocumentsSupported: false };
+  const me = { userId: 'u2', displayName: 'Bea', firstName: 'Bea', personCode: 'BBBB', role: 'COMPANY_ADMIN' as const, companyId: 'c1', companies: [acme, beta], scannedDocumentsSupported: false, readerRejectsToken: false };
   const calls = mockFetch({
     'GET /v1/admin/companies': () => [{ ...acme, capabilities: [] }, { ...beta, capabilities: [] }],
     'GET /v1/admin/companies/c1/cards?status=PENDING&offset=0&limit=10': () => ({ cards: [], total: 0 }),
@@ -37,7 +37,7 @@ test('switchingLoadsTheOtherCompany', async () => {
 });
 
 test('choosingACompanyOpensIt', async () => {
-  const me = { userId: 'u1', displayName: 'Ana', firstName: 'Ana', personCode: 'AAAA', role: 'GROUP_ADMIN' as const, companies: [acme, beta], scannedDocumentsSupported: false };
+  const me = { userId: 'u1', displayName: 'Ana', firstName: 'Ana', personCode: 'AAAA', role: 'GROUP_ADMIN' as const, companies: [acme, beta], scannedDocumentsSupported: false, readerRejectsToken: false };
   const calls = mockFetch({
     'GET /v1/admin/companies': () => [{ ...acme, capabilities: [] }, { ...beta, capabilities: [] }],
     'GET /v1/admin/companies/c2/cards?status=PENDING&offset=0&limit=10': () => ({ cards: [], total: 0 }),

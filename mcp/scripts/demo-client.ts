@@ -3,6 +3,7 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { publishedStep } from './demo-published.js';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -445,6 +446,7 @@ async function confirm(): Promise<void> {
   const q = encodeURIComponent(CARD.title);
   const { cards } = await json<{ cards: { title: string; status: string }[] }>(await http('GET', `/v1/admin/companies/${companyId}/cards?status=APPROVED&q=${q}&limit=50`), 200);
   check(cards.some((c) => c.title === CARD.title), 'Paso 9: la API confirma que la ficha está APPROVED');
+  await publishedStep({ panelUrl: PUBLIC_URL, check });
   await confirmSuperseded(JSON.parse(readFileSync(STATE, 'utf8')) as State);
 }
 

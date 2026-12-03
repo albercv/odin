@@ -13,11 +13,14 @@ import com.e2d.odin.adapter.web.dto.Requests;
 import com.e2d.odin.adapter.web.dto.Responses;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+// la documentación está apagada por defecto (encargo 38): solo esta prueba la enciende
+@TestPropertySource(properties = "springdoc.api-docs.enabled=true")
 class OpenApiContractIT extends AbstractIT {
 
     private static final Path CONTRACT = Path.of("..", "openapi.json");

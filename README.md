@@ -89,7 +89,7 @@ curl -X POST http://127.0.0.1:8080/v1/setup -H 'Content-Type: application/json' 
 }"
 ```
 
-La contraseña necesita al menos 12 caracteres.
+La contraseña necesita al menos 12 caracteres. Esta orden y la de «Contraseña olvidada» van contra la API en el propio equipo (`127.0.0.1:8080`): por el panel o por cualquier proxy responden 404.
 
 ## Panel
 
@@ -97,7 +97,7 @@ La contraseña necesita al menos 12 caracteres.
 
 ### Dirección de Odín en la red (`ODIN_PUBLIC_URL`)
 
-En una instalación en un cliente, `ODIN_PUBLIC_URL` debe ser la dirección del servidor en la red local del cliente (por ejemplo `http://servidor-odin.local:8088` o su IP de la red), con el puerto del panel publicado en esa interfaz y `ODIN_PANEL_ORIGIN` con el mismo valor. Si no, los enlaces de subida y del original solo funcionan en el propio servidor y ningún trabajador puede abrirlos desde su ordenador. `http://127.0.0.1:8088` solo vale para una instalación en un único equipo, como el Mac del propietario. `ODIN_TRUSTED_PROXIES` va fijo como `panel` en `deploy/compose.yaml`: no se toca salvo que haya otro proxy delante.
+En una instalación en un cliente, `ODIN_PUBLIC_URL` debe ser la dirección del servidor en la red local del cliente (por ejemplo `http://servidor-odin.local:8088` o su IP de la red), con el puerto del panel publicado en esa interfaz y `ODIN_PANEL_ORIGIN` con el mismo valor. Si no, los enlaces de subida y del original solo funcionan en el propio servidor y ningún trabajador puede abrirlos desde su ordenador. `http://127.0.0.1:8088` solo vale para una instalación en un único equipo, como el Mac del propietario. `ODIN_TRUSTED_PROXIES` va fijo como `panel` en `deploy/compose.yaml` y no se toca, tampoco con un proxy delante: la IP del visitante la toma el nginx del panel. Si algo de la instalación se publica en internet, sigue `docs/guias/instalacion-publicada.md`.
 
 Desde el panel se crean las empresas, las personas con sus pertenencias y claves personales, los proyectos, se suben documentos y se revisan las fichas.
 
@@ -259,7 +259,7 @@ El token de instalación queda solo para emergencias, cuando nadie puede entrar:
 
 ## Sesión del panel
 
-Hoy el panel usa un token aleatorio y opaco, en una cookie `HttpOnly` con `SameSite=Strict`. En la base solo se guarda su huella, nunca el token. La sesión caduca por inactividad y se revoca al cerrarla o al cambiar la contraseña.
+Hoy el panel usa un token aleatorio y opaco, en una cookie `HttpOnly` con `SameSite=Strict`, y además `Secure` si `ODIN_PANEL_ORIGIN` es `https://…`. En la base solo se guarda su huella, nunca el token. La sesión caduca por inactividad y se revoca al cerrarla o al cambiar la contraseña.
 
 Esa lógica está detrás del puerto `AdminSessions` (`api/odin-application/src/main/java/com/e2d/odin/application/port/AdminSessions.java`), implementado por `StoredAdminSessions`. Para pasar a JWT bastará con escribir otra clase que implemente `AdminSessions` y cambiar una línea en `UseCaseConfiguration`. `closeAllOf` exigirá entonces una versión de sesión por usuario, para seguir cerrando todas las sesiones de una persona sin consultar cada token.
 

@@ -62,6 +62,9 @@ function useGroupCompanies(isGroup: boolean) {
 
 const needsCompany = (page: Page) => page !== 'companies' && page !== 'account' && page !== 'groupAdmins' && page !== 'activity';
 
+/** A setup error, not a document's: until it is fixed, no scan is read. */
+const READER_TOKEN_REJECTED = 'El lector OCR rechaza el secreto de esta instalación (ODIN_READER_TOKEN): los escaneos esperan sin leerse hasta que se corrija. Avisa a quien instaló Odín.';
+
 /** The chosen company's name and its word for «project»; recomputed only when the list or the choice changes. */
 function useCurrentCompany(companies: S['CompanyRef'][], companyId: string) {
   const current = companies.find((c) => c.id === companyId);
@@ -121,7 +124,7 @@ export function AppShell({ me, onLogout, onPasswordChanged, onProfileChanged }: 
         <Sidebar isGroup={isGroup} name={me.displayName} companyName={companyId ? companyName : undefined} page={page}
           switcher={{ companies, currentId: companyId, onChange: change }}
           pending={pending} setPage={setPage} onLogout={onLogout} />
-        <main className={styles.main}>
+        <main className={styles.main}>{me.readerRejectsToken && <Notice message={READER_TOKEN_REJECTED} />}
           {!route.caseId && page === 'account' && <Account me={me} onPasswordChanged={onPasswordChanged} onProfileChanged={onProfileChanged} />}
           {!route.caseId && <AdminPages page={page} me={me} companies={companies} />}
           {!route.caseId && page === 'companies' && <Companies onOpen={open} onChanged={groupCompanies.reload} />}

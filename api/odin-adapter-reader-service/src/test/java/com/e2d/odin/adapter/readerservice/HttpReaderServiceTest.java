@@ -3,6 +3,7 @@ package com.e2d.odin.adapter.readerservice;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.e2d.odin.application.document.ReaderTokenStatus;
 import com.e2d.odin.application.port.DocumentTooLargeForReaderException;
 import com.e2d.odin.application.port.ReadResult;
 import com.e2d.odin.application.port.ReaderFailedException;
@@ -34,6 +35,7 @@ class HttpReaderServiceTest {
     private static final byte[] CONTENT = "contenido ficticio".getBytes(StandardCharsets.UTF_8);
 
     private final List<Seen> requests = new CopyOnWriteArrayList<>();
+    private final ReaderTokenStatus tokenStatus = new ReaderTokenStatus();
     private HttpServer server;
     private int status = 200;
     private String body = "";
@@ -83,7 +85,7 @@ class HttpReaderServiceTest {
     private HttpReaderService service(Optional<String> token, Duration readTimeout, Duration connectTimeout) {
         URI base = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
         return new HttpReaderService(base, readTimeout, connectTimeout, token,
-                HttpClient.newBuilder().connectTimeout(connectTimeout).build());
+                HttpClient.newBuilder().connectTimeout(connectTimeout).build(), tokenStatus);
     }
 
     private static String example(String name) throws IOException {
@@ -165,6 +167,33 @@ class HttpReaderServiceTest {
     void unauthorizedIsUnavailable() throws IOException {
         respond(401, example("read-401.json"));
         assertThatThrownBy(this::readOk).isInstanceOf(ReaderUnavailableException.class);
+        assertThat(tokenStatus.rejected()).isTrue();
+    }
+
+    @Test
+    void unauthorizedHealthMarksTheTokenAsRejected() throws IOException {
+        respond(401, example("read-401.json"));
+        assertThat(service(Optional.of("secreto-equivocado")).isAvailable()).isFalse();
+        assertThat(tokenStatus.rejected()).isTrue();
+    }
+
+    @Test
+    void healthyReaderClearsTheRejectedToken() throws IOException {
+        tokenStatus.update(true);
+        respond(200, example("health-200.json"));
+        assertThat(service(Optional.of("secreto-bueno")).isAvailable()).isTrue();
+        assertThat(tokenStatus.rejected()).isFalse();
+    }
+
+    @Test
+    void otherFailuresSayNothingAboutTheToken() {
+        tokenStatus.update(true);
+        respond(503, "");
+        assertThat(service(Optional.empty()).isAvailable()).isFalse();
+        assertThat(tokenStatus.rejected()).isTrue();
+        tokenStatus.update(false);
+        assertThat(service(Optional.empty()).isAvailable()).isFalse();
+        assertThat(tokenStatus.rejected()).isFalse();
     }
 
     @Test
