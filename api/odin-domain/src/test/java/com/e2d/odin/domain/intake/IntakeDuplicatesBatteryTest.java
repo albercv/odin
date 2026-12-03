@@ -10,6 +10,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -88,6 +90,33 @@ class IntakeDuplicatesBatteryTest {
             String b = docs.stream().filter(c -> c.id().equals(d.otherId())).findFirst().orElseThrow().project();
             assertThat(a).isEqualTo(b);
         }
+    }
+
+    /** La salida de la versión con tejas de texto (encargo 37): las tejas en long no cambian ninguna propuesta. */
+    @Test
+    void theResultMatchesTheRecordedOutput() throws IOException {
+        Path expected = Path.of(BATTERY + "expected.tsv");
+        List<String> lines = found.stream().map(d -> String.join("\t", d.kind().name(), d.documentId(), d.otherId(),
+                d.reason().replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t"))).toList();
+        if (Boolean.getBoolean("odin.updateGolden")) {
+            Files.write(expected, lines, StandardCharsets.UTF_8);
+        }
+        assertThat(lines).isEqualTo(Files.readAllLines(expected, StandardCharsets.UTF_8));
+    }
+
+    /** Como lo hace la clasificación por tandas: firmas de todos, parejas por proyecto y solo las parejas preparadas. */
+    @Test
+    void signingPairingAndJudgingByPartsGivesTheSameAsFind() {
+        Map<String, Candidate> byId = docs.stream().collect(Collectors.toMap(Candidate::id, c -> c));
+        Map<String, List<DuplicateFinder.Signature>> byProject = new LinkedHashMap<>();
+        docs.forEach(c -> byProject.computeIfAbsent(c.project(), k -> new ArrayList<>())
+                .add(DuplicateFinder.sign(c.id(), c.scan(), c.text())));
+        List<Duplicate> byParts = new ArrayList<>();
+        byProject.values().forEach(signatures -> DuplicateFinder.pairs(signatures).forEach(p -> DuplicateFinder
+                .judge(DuplicateFinder.prepare(byId.get(p.first())), DuplicateFinder.prepare(byId.get(p.second())))
+                .ifPresent(byParts::add)));
+        byParts.sort(java.util.Comparator.comparing(Duplicate::documentId).thenComparing(Duplicate::otherId));
+        assertThat(byParts).isEqualTo(found);
     }
 
     @Test
