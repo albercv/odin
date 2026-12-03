@@ -126,7 +126,7 @@ test('theListCannotBeFinishedWhileCandidatesAreUndecided', async () => {
 
 test('theListCannotBeFinishedWhileDocumentsAreBeingRead', async () => {
   show({ [batchRoute]: reading({ reading: 3 }), [`GET ${base}/b1/project-candidates`]: () => decided });
-  expect(await screen.findByText('Aún se están leyendo 3 documentos')).toBeInTheDocument();
+  expect(await screen.findByText('Aún quedan 3 documentos por leer')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Lista terminada: clasificar' })).toBeDisabled();
 });
 
@@ -250,7 +250,7 @@ test('whenAPartFailsItStopsSaysHowManyWereAppliedAndRefreshes', async () => {
   await step('2. Proyectos');
   await userEvent.click(await screen.findByRole('button', { name: 'Confirmar grupo Calle Olmo 24' }));
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Se aplicaron 1 de 3 partes (500 propuestas); la siguiente falló: Confirma antes el proyecto de «Doc 7»');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Se aplicaron 500 de 1001; el resto no: Confirma antes el proyecto de «Doc 7»');
   expect(calls.filter((c) => c.key === confirmKey)).toHaveLength(2);
   await waitFor(() => expect(calls.filter((c) => c.key === `GET ${base}/b1/proposals`).length).toBeGreaterThan(1));
 });
