@@ -78,6 +78,7 @@ import com.e2d.odin.application.identity.UserChanges;
 import com.e2d.odin.application.identity.UserNames;
 import com.e2d.odin.application.intake.AddFileToIntake;
 import com.e2d.odin.application.citation.LinkDocuments;
+import com.e2d.odin.application.intake.ClassificationProgress;
 import com.e2d.odin.application.intake.ClassifyIntake;
 import com.e2d.odin.application.intake.CloseIntakeBatch;
 import com.e2d.odin.application.intake.CloseIntakeUpload;
@@ -794,13 +795,19 @@ public class UseCaseConfiguration {
         return new LinkDocuments(links, clock, batchSize);
     }
 
+    /** Lo escribe la clasificación y lo lee la vista del lote. */
+    @Bean
+    ClassificationProgress classificationProgress() {
+        return new ClassificationProgress();
+    }
+
     /** El proponente solo existe con odin.tagger.url: sin él, la clasificación usa solo las reglas. */
     @Bean
     ClassifyIntake classifyIntake(IntakeRepository intake, DocumentRepository documents,
             ObjectProvider<ProjectProposer> proposer, IdGenerator ids, InstallationSettings installationSettings,
-            Clock clock) {
+            Clock clock, ClassificationProgress progress) {
         return new ClassifyIntake(intake, documents, Optional.ofNullable(proposer.getIfAvailable()), ids,
-                installationSettings, clock);
+                installationSettings, clock, progress);
     }
 
     @Bean

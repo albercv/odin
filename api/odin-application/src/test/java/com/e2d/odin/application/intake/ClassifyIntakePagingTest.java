@@ -100,7 +100,7 @@ class ClassifyIntakePagingTest {
     private Set<String> classifiedWithPageSize(int pageSize) {
         load();
         new ClassifyIntake(intake, docs, Optional.empty(), ids, new InstallationSettings("t", false), new MutableClock(),
-                pageSize).execute();
+                pageSize, new ClassificationProgress()).execute();
         assertThat(intake.find(company, batch.id()).orElseThrow().state()).isNotEqualTo(IntakeState.READING);
         return intake.proposals(company, batch.id()).stream().map(this::describe).collect(Collectors.toSet());
     }

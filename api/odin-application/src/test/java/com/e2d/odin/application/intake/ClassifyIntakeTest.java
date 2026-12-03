@@ -11,15 +11,20 @@ import com.e2d.odin.application.fake.InMemoryIntakeRepository;
 import com.e2d.odin.application.fake.InMemoryOrganizationRepository;
 import com.e2d.odin.application.fake.MutableClock;
 import com.e2d.odin.application.fake.SequenceIdGenerator;
+import com.e2d.odin.application.port.IntakeDocument;
 import com.e2d.odin.application.port.ProjectProposer;
 import com.e2d.odin.application.shared.InstallationSettings;
 import com.e2d.odin.domain.document.Document;
 import com.e2d.odin.domain.document.DocumentPage;
 import com.e2d.odin.domain.document.DocumentStatus;
 import com.e2d.odin.domain.intake.CandidateOrigin;
+import com.e2d.odin.domain.intake.ClassificationFailure;
+import com.e2d.odin.domain.intake.ClassificationFailureKind;
+import com.e2d.odin.domain.intake.ClassificationStatus;
 import com.e2d.odin.domain.intake.DecisionState;
 import com.e2d.odin.domain.intake.DuplicateFinder;
 import com.e2d.odin.domain.intake.IntakeBatch;
+import com.e2d.odin.domain.intake.IntakeBatchId;
 import com.e2d.odin.domain.intake.IntakeChannel;
 import com.e2d.odin.domain.intake.IntakeProposal;
 import com.e2d.odin.domain.intake.IntakeState;
@@ -42,14 +47,27 @@ class ClassifyIntakeTest {
     private static final String OLMO_TEXT = "Comunidad: Comunidad de Propietarios Calle Olmo 24\nActa de la junta de marzo";
 
     private final InMemoryOrganizationRepository orgs = new InMemoryOrganizationRepository();
-    private final InMemoryDocumentRepository docs = new InMemoryDocumentRepository();
+    private RuntimeException readFails;
+    private final InMemoryDocumentRepository docs = new InMemoryDocumentRepository() {
+        @Override
+        public List<IntakeDocument> intakeReadyDocuments(CompanyId c, IntakeBatchId b, long afterSeq, int limit) {
+            if (readFails != null) {
+                throw readFails;
+            }
+            return super.intakeReadyDocuments(c, b, afterSeq, limit);
+        }
+    };
     private final InMemoryIntakeRepository intake = new InMemoryIntakeRepository();
     private final SequenceIdGenerator ids = new SequenceIdGenerator();
     private final List<String> asked = new ArrayList<>();
     private Optional<String> modelAnswer = Optional.empty();
     private boolean modelFails;
+    private Error modelError;
     private final ProjectProposer model = (projects, text) -> {
         asked.add(text);
+        if (modelError != null) {
+            throw modelError;
+        }
         if (modelFails) {
             throw new IllegalStateException("el modelo se cae");
         }
@@ -73,10 +91,15 @@ class ClassifyIntakeTest {
     private boolean reader = true;
 
     private final MutableClock clock = new MutableClock();
+    private final ClassificationProgress progress = new ClassificationProgress();
 
     private ClassifyIntake classify(boolean withModel) {
         return new ClassifyIntake(intake, docs, withModel ? Optional.of(model) : Optional.empty(), ids,
-                new InstallationSettings("t", reader), clock);
+                new InstallationSettings("t", reader), clock, progress);
+    }
+
+    private Optional<ClassificationFailure> failure() {
+        return intake.find(company, batch.id()).orElseThrow().classification().failure();
     }
 
     /** Un candidato confirmado y la lista terminada: lo que hace falta para clasificar. */
@@ -567,13 +590,18 @@ class ClassifyIntakeTest {
         Document caso = pending("a/caso.pdf", "FICHA DE CASO\nCaso 2024-342\nGoteras en " + OLMO);
         failing.armed = true;
         ClassifyIntake job = new ClassifyIntake(failing, docs, Optional.empty(), ids, new InstallationSettings("t", true),
-                clock);
+                clock, progress);
 
-        assertThatThrownBy(job::execute).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(job::execute).isInstanceOf(IntakeClassificationFailed.class)
+                .hasCauseInstanceOf(IllegalStateException.class);
 
         assertThat(failing.proposals(company, batch.id())).isEmpty();
-        assertThat(failing.find(company, batch.id()).orElseThrow().state()).isEqualTo(IntakeState.READING);
+        IntakeBatch failed = failing.find(company, batch.id()).orElseThrow();
+        assertThat(failed.state()).isEqualTo(IntakeState.READING);
+        assertThat(failed.classification().failure().map(ClassificationFailure::kind))
+                .contains(ClassificationFailureKind.ERROR);
 
+        failing.save(failed.retryClassification());
         job.execute();
 
         assertThat(failing.proposals(company, batch.id())).extracting(IntakeProposal::kind)
@@ -645,5 +673,155 @@ class ClassifyIntakeTest {
         classify(false).execute();
 
         assertThat(proposals(ProposalKind.SAME_AS_SCAN)).hasSize(1);
+    }
+
+    private static final String NO_RULE_MATCH = "Carta sin proyecto en el texto";
+
+    @Test
+    void anErrorWhileClassifyingMarksTheBatchFailedAndIsRethrownWithItsId() {
+        confirmed(OLMO, olmoId);
+        pending("a/uno.pdf", NO_RULE_MATCH);
+        modelError = new OutOfMemoryError("sin memoria");
+
+        assertThatThrownBy(classify(true)::execute).isInstanceOf(IntakeClassificationFailed.class)
+                .hasMessageContaining(batch.id().value().toString()).hasCause(modelError);
+
+        IntakeBatch failed = intake.find(company, batch.id()).orElseThrow();
+        assertThat(failed.state()).isEqualTo(IntakeState.READING);
+        assertThat(failed.classification()).isEqualTo(new ClassificationStatus(Optional.empty(),
+                Optional.of(new ClassificationFailure(ClassificationFailureKind.OUT_OF_MEMORY, clock.instant()))));
+        assertThat(progress.current(batch.id())).isEmpty();
+    }
+
+    @Test
+    void anOrdinaryExceptionIsRecordedAsError() {
+        confirmed(OLMO, olmoId);
+        pending("a/uno.pdf", OLMO_TEXT);
+        readFails = new IllegalStateException("la base se cae");
+
+        assertThatThrownBy(classify(false)::execute).isInstanceOf(IntakeClassificationFailed.class).hasCause(readFails);
+
+        assertThat(failure()).contains(new ClassificationFailure(ClassificationFailureKind.ERROR, clock.instant()));
+    }
+
+    @Test
+    void aFailedBatchIsNotClassifiedAgainUntilRetried() {
+        confirmed(OLMO, olmoId);
+        pending("a/uno.pdf", OLMO_TEXT);
+        intake.save(batch.failClassification(ClassificationFailureKind.ERROR, clock.instant()));
+
+        classify(false).execute();
+
+        assertThat(intake.proposals(company, batch.id())).isEmpty();
+        assertThat(state()).isEqualTo(IntakeState.READING);
+
+        intake.save(intake.find(company, batch.id()).orElseThrow().retryClassification());
+        classify(false).execute();
+
+        assertThat(proposals(ProposalKind.PROJECT)).hasSize(1);
+        assertThat(state()).isEqualTo(IntakeState.IN_REVIEW);
+    }
+
+    @Test
+    void aFailureInOneBatchDoesNotKeepAnotherCompanyFromBeingClassifiedNextPass() {
+        confirmed(OLMO, olmoId);
+        pending("a/uno.pdf", NO_RULE_MATCH);
+        IntakeBatch theirs = new StartIntake(intake, orgs, ids, new MutableClock(), new InMemoryAuditLog())
+                .execute(Actors.companyAdmin(other), other, IntakeChannel.PANEL).startReading()
+                .closeProjectList(Actors.companyAdmin(other).userId(), java.time.Instant.EPOCH);
+        intake.save(theirs);
+        intake.save(new ProjectCandidate(other, theirs.id(), OLMO, CandidateOrigin.IMPORTED, 0, DecisionState.CONFIRMED,
+                Optional.of(Fixtures.project(orgs, other))));
+        pending(theirs, "a/uno.pdf", OLMO_TEXT, "stub", DocumentStatus.READY);
+        modelError = new OutOfMemoryError("sin memoria");
+        ClassifyIntake job = classify(true);
+
+        assertThatThrownBy(job::execute).isInstanceOf(IntakeClassificationFailed.class);
+        assertThat(intake.proposals(other, theirs.id())).isEmpty();
+
+        job.execute();
+
+        assertThat(intake.proposals(other, theirs.id())).extracting(IntakeProposal::kind)
+                .containsExactly(ProposalKind.PROJECT);
+        assertThat(intake.find(other, theirs.id()).orElseThrow().state()).isEqualTo(IntakeState.IN_REVIEW);
+        assertThat(failure().map(ClassificationFailure::kind)).contains(ClassificationFailureKind.OUT_OF_MEMORY);
+    }
+
+    @Test
+    void aStartedMarkFromAPreviousPassMarksTheBatchInterrupted() {
+        confirmed(OLMO, olmoId);
+        pending("a/uno.pdf", OLMO_TEXT);
+        intake.save(batch.startClassification(java.time.Instant.EPOCH));
+        java.time.Instant firstPass = clock.instant();
+
+        classify(false).execute();
+        clock.advance(java.time.Duration.ofMinutes(1));
+        classify(false).execute();
+
+        assertThat(intake.proposals(company, batch.id())).isEmpty();
+        IntakeBatch interrupted = intake.find(company, batch.id()).orElseThrow();
+        assertThat(interrupted.state()).isEqualTo(IntakeState.READING);
+        assertThat(interrupted.classification()).isEqualTo(new ClassificationStatus(Optional.empty(),
+                Optional.of(new ClassificationFailure(ClassificationFailureKind.INTERRUPTED, firstPass))));
+    }
+
+    /** La base no deja guardar el fallo: caída, o sin memoria otra vez. */
+    private static final class RefusingFailures extends InMemoryIntakeRepository {
+        boolean refuse = true;
+
+        @Override
+        public synchronized void save(IntakeBatch b) {
+            if (refuse && b.classificationFailed()) {
+                throw new IllegalStateException("la base no responde");
+            }
+            super.save(b);
+        }
+    }
+
+    @Test
+    void whenTheFailureCannotBeSavedItIsSuppressedAndTheNextPassMarksTheBatchInterrupted() {
+        RefusingFailures refusing = new RefusingFailures();
+        batch = new StartIntake(refusing, orgs, ids, new MutableClock(), new InMemoryAuditLog())
+                .execute(Actors.companyAdmin(company), company, IntakeChannel.PANEL).startReading()
+                .closeProjectList(Actors.companyAdmin(company).userId(), java.time.Instant.EPOCH);
+        refusing.save(batch);
+        refusing.save(new ProjectCandidate(company, batch.id(), OLMO, CandidateOrigin.IMPORTED, 0,
+                DecisionState.CONFIRMED, Optional.of(olmoId)));
+        pending("a/uno.pdf", NO_RULE_MATCH);
+        modelError = new OutOfMemoryError("sin memoria");
+        ClassifyIntake job = new ClassifyIntake(refusing, docs, Optional.of(model), ids,
+                new InstallationSettings("t", true), clock, progress);
+
+        assertThatThrownBy(job::execute).isInstanceOf(IntakeClassificationFailed.class).hasCause(modelError)
+                .satisfies(e -> assertThat(e.getSuppressed()).singleElement()
+                        .isInstanceOf(IllegalStateException.class));
+        refusing.refuse = false;
+        job.execute();
+
+        assertThat(refusing.find(company, batch.id()).orElseThrow().classification().failure()
+                .map(ClassificationFailure::kind)).contains(ClassificationFailureKind.INTERRUPTED);
+    }
+
+    @Test
+    void progressGoesThroughTheStagesAndIsGoneWhenFinished() {
+        List<String> steps = new ArrayList<>();
+        ClassificationProgress recording = new ClassificationProgress() {
+            @Override
+            public void advance(IntakeBatchId id, Stage stage, int done, int total, java.time.Instant now) {
+                steps.add(stage + " " + done + "/" + total);
+                super.advance(id, stage, done, total, now);
+            }
+        };
+        confirmed(OLMO, olmoId);
+        pending("a/caso.pdf", "FICHA DE CASO\nCaso 2024-342\nGoteras en " + OLMO);
+        pending("a/carta.pdf", OLMO_TEXT + "\nVer el Caso 2024-342 abierto.");
+
+        new ClassifyIntake(intake, docs, Optional.empty(), ids, new InstallationSettings("t", reader), clock, recording)
+                .execute();
+
+        assertThat(steps).containsExactly("PROPOSALS 0/2", "PROPOSALS 2/2", "CASE_LINKS 0/2", "CASE_LINKS 2/2",
+                "DUPLICATES 0/1", "DUPLICATES 1/1");
+        assertThat(recording.current(batch.id())).isEmpty();
+        assertThat(state()).isEqualTo(IntakeState.IN_REVIEW);
     }
 }
