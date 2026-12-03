@@ -19,6 +19,7 @@ import com.e2d.odin.application.casefile.ListCaseFileEvents;
 import com.e2d.odin.application.casefile.ReadCaseFile;
 import com.e2d.odin.application.casefile.RemoveFromCaseFile;
 import com.e2d.odin.application.casefile.UploadToCaseFile;
+import com.e2d.odin.application.document.ReaderAvailability;
 import com.e2d.odin.application.document.GetDocument;
 import com.e2d.odin.application.document.ListCompanyDocuments;
 import com.e2d.odin.application.document.MarkCaseDocuments;
@@ -449,7 +450,7 @@ public class TestWiring {
     }
 
     @Bean GetIntakeBatch getIntakeBatch() {
-        return new GetIntakeBatch(intake, docs, installationSettings(), intakeSettings);
+        return new GetIntakeBatch(intake, docs, installationSettings(), intakeSettings, new ReaderAvailability());
     }
 
     @Bean ImportProjectList importProjectList() {

@@ -38,8 +38,9 @@ class ProcessDocumentsWithReaderTest {
     private final MutableClock clock = new MutableClock();
     private final ScriptedReaderService reader = new ScriptedReaderService();
     private final CompanyId company = Fixtures.company(orgs);
+    private final ReaderAvailability availability = new ReaderAvailability();
     private final ProcessDocumentsWithReader processor = new ProcessDocumentsWithReader(docs, store, reader, SETTINGS,
-            clock);
+            clock, availability);
 
     private Document pendingReader() {
         return pendingReader(DocumentFormat.IMAGE);
@@ -68,6 +69,17 @@ class ProcessDocumentsWithReaderTest {
         assertThat(after(d).status()).isEqualTo(DocumentStatus.PENDING_READER);
         assertThat(after(d).attemptCount()).isZero();
         assertThat(reader.reads()).isZero();
+    }
+
+    @Test
+    void eachCheckOfTheReaderIsRecorded() {
+        reader.available(false);
+        processor.processNext();
+        assertThat(availability.notResponding()).isTrue();
+
+        reader.available(true);
+        processor.processNext();
+        assertThat(availability.notResponding()).isFalse();
     }
 
     @Test

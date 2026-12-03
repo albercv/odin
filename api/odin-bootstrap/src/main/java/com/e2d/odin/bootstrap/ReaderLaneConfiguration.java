@@ -2,6 +2,7 @@ package com.e2d.odin.bootstrap;
 
 import com.e2d.odin.adapter.readerservice.HttpReaderService;
 import com.e2d.odin.application.document.ProcessDocumentsWithReader;
+import com.e2d.odin.application.document.ReaderAvailability;
 import com.e2d.odin.application.port.DocumentRepository;
 import com.e2d.odin.application.port.OriginalFileStore;
 import com.e2d.odin.application.port.ReaderService;
@@ -41,8 +42,8 @@ public class ReaderLaneConfiguration {
 
     @Bean
     ProcessDocumentsWithReader processDocumentsWithReader(DocumentRepository documents, OriginalFileStore files,
-            ReaderService reader, ReaderSettings settings, Clock clock) {
-        return new ProcessDocumentsWithReader(documents, files, reader, settings, clock);
+            ReaderService reader, ReaderSettings settings, Clock clock, ReaderAvailability availability) {
+        return new ProcessDocumentsWithReader(documents, files, reader, settings, clock, availability);
     }
 
     @Bean

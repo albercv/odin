@@ -1,11 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, vi } from 'vitest';
-import { Intake } from '../pages/Intake';
+import { Intake, REFRESH_MS } from '../pages/Intake';
 import { mockFetch, type Routes } from '../mockApi';
 import { renderWithProviders } from '../ui/renderWithProviders';
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 const base = '/v1/admin/companies/c1/intake-batches';
 const candidatesRoute = `GET ${base}/b1/project-candidates`;
@@ -13,7 +13,7 @@ const projectsRoute = 'GET /v1/admin/companies/c1/projects';
 const confirmKey = `POST ${base}/b1/project-candidates/confirm`;
 const batch = (changes = {}) => ({
   id: 'b1', companyId: 'c1', channel: 'COMMAND', state: 'READING', createdAt: '2026-11-13T10:00:00Z',
-  uploaded: 40, reading: 0, pending: 12, alreadyThere: 3, discarded: 1, warnings: [], proposed: {}, unplaced: 0, ...changes,
+  uploaded: 40, reading: 0, pending: 12, read: 40, failed: 0, awaitingReader: 0, alreadyThere: 3, discarded: 1, warnings: [], proposed: {}, unplaced: 0, ...changes,
 });
 const obra = { id: 'p1', companyId: 'c1', name: 'Calle Olmo 24', restricted: true, memberCount: 0 };
 const otra = { id: 'p2', companyId: 'c1', name: 'Residencial Sur', restricted: true, memberCount: 0 };
@@ -136,4 +136,16 @@ test('decidedCandidatesHaveNoCheckbox', async () => {
   expect(screen.getByRole('cell', { name: 'Calle Olmo 24' })).toBeInTheDocument();
   expect(screen.getByRole('checkbox', { name: 'Seleccionar Comunidad 01' })).toBeInTheDocument();
   expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+});
+
+test('aRefreshKeepsSelectionAndPage', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const calls = show();
+  await userEvent.click(await screen.findByRole('checkbox', { name: 'Seleccionar Comunidad 01' }));
+  await nextPage();
+  await act(() => vi.advanceTimersByTimeAsync(REFRESH_MS));
+  await waitFor(() => expect(calls.filter((c) => c.key === `GET ${base}/b1`).length).toBeGreaterThan(1));
+  expect(pages()).toHaveTextContent('Página 2 de 3');
+  expect(screen.getByText('1 seleccionado')).toBeInTheDocument();
+  expect(calls.filter((c) => c.key === candidatesRoute)).toHaveLength(1);
 });

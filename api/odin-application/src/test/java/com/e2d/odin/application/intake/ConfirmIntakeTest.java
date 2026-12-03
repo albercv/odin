@@ -106,7 +106,8 @@ class ConfirmIntakeTest {
         unplaced = new ListUnplacedDocuments(intake, docs);
         place = new PlaceIntakeDocument(effects, new InMemoryAuditLog());
         getBatch = new GetIntakeBatch(intake, docs, new com.e2d.odin.application.shared.InstallationSettings("t", true),
-                new com.e2d.odin.application.shared.IntakeSettings(true));
+                new com.e2d.odin.application.shared.IntakeSettings(true),
+                new com.e2d.odin.application.document.ReaderAvailability());
     }
 
     private Document pending(String title) {
