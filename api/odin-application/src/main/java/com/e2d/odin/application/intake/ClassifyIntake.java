@@ -9,6 +9,7 @@ import com.e2d.odin.application.shared.InstallationSettings;
 import com.e2d.odin.domain.intake.CaseFileRules;
 import com.e2d.odin.domain.intake.DecisionState;
 import com.e2d.odin.domain.intake.DuplicateFinder;
+import com.e2d.odin.domain.intake.TextSimilarity.IdPair;
 import com.e2d.odin.domain.intake.IntakeBatch;
 import com.e2d.odin.domain.intake.IntakeCounts;
 import com.e2d.odin.domain.intake.IntakeProposal;
@@ -24,11 +25,14 @@ import com.e2d.odin.domain.shared.ProjectId;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -45,9 +49,16 @@ import java.util.stream.Stream;
  * ninguno confirmado no hay propuestas de proyecto y sí el resto. Varios candidatos sin desempate dan una propuesta LOW
  * por candidato. No hay propuesta COMPANY_WIDE: las reglas del
  * estudio no tienen ninguna señal explícita de «de toda la empresa», así que lo decide la persona en la bandeja.
+ * <p>
+ * Sin tener todos los textos a la vez (encargo 37): una pasada por tandas para las propuestas de cada documento, que
+ * deja de cada uno solo su proyecto, si es ficha de caso y su firma de duplicados; otra por tandas para los enlaces a
+ * las fichas; y los duplicados proyecto a proyecto, preparando solo los documentos de sus parejas. Se guarda por tandas:
+ * si se corta, la siguiente pasada sigue donde quedó (lo ya propuesto no se repite).
  */
 public class ClassifyIntake {
 
+    /** Documentos por tanda: unos 3 MB de texto con el archivo ficticio (34.000 caracteres de media). */
+    static final int PAGE_SIZE = 100;
     private static final int REASON_MAX = IntakeProposal.MAX_REASON;
 
     private final IntakeRepository intake;
@@ -56,15 +67,22 @@ public class ClassifyIntake {
     private final IdGenerator ids;
     private final InstallationSettings installation;
     private final Clock clock;
+    private final int pageSize;
 
     public ClassifyIntake(IntakeRepository intake, DocumentRepository documents, Optional<ProjectProposer> proposer,
             IdGenerator ids, InstallationSettings installation, Clock clock) {
+        this(intake, documents, proposer, ids, installation, clock, PAGE_SIZE);
+    }
+
+    public ClassifyIntake(IntakeRepository intake, DocumentRepository documents, Optional<ProjectProposer> proposer,
+            IdGenerator ids, InstallationSettings installation, Clock clock, int pageSize) {
         this.intake = intake;
         this.documents = documents;
         this.proposer = proposer;
         this.ids = ids;
         this.installation = installation;
         this.clock = clock;
+        this.pageSize = pageSize;
     }
 
     /** Clasifica los lotes en lectura y cierra los que ya no tienen nada por decidir (si no, no tendrían salida). */
@@ -78,16 +96,23 @@ public class ClassifyIntake {
         }
     }
 
-    /** Lo que se sabe de un lote durante una pasada. */
+    /** Lo que se sabe de un lote durante una pasada: lo poco de cada documento, nunca su texto. */
     private static final class Run {
         final IntakeBatch batch;
         final Map<String, ProjectId> confirmed = new LinkedHashMap<>();
         final Map<DocumentId, String> projectOf = new HashMap<>();
+        final Set<DocumentId> withProjectProposal = new HashSet<>();
+        final Set<DocumentId> done;
+        final Set<String> known;
+        final Map<DocumentId, String> caseNumbers = new LinkedHashMap<>();
+        final Map<String, List<DuplicateFinder.Signature>> signatures = new LinkedHashMap<>();
         final List<IntakeProposal> made = new ArrayList<>();
         boolean modelAllowed;
 
-        Run(IntakeBatch batch) {
+        Run(IntakeBatch batch, List<IntakeProposal> existing) {
             this.batch = batch;
+            this.done = existing.stream().map(IntakeProposal::documentId).collect(Collectors.toSet());
+            this.known = existing.stream().map(ClassifyIntake::key).collect(Collectors.toSet());
         }
 
         CompanyId company() {
@@ -96,8 +121,7 @@ public class ClassifyIntake {
     }
 
     private void classify(IntakeBatch batch) {
-        Run run = new Run(batch);
-        IntakeCounts counts = IntakeBatches.counts(documents, installation, run.company(), batch.id());
+        IntakeCounts counts = IntakeBatches.counts(documents, installation, batch.companyId(), batch.id());
         if (counts.pending() == 0) {
             finish(batch); // vacío o todo retirado: no hay nada que clasificar ni que decidir
             return;
@@ -106,22 +130,27 @@ public class ClassifyIntake {
             return;
         }
         // sin lector OCR no hay cola del lector que esperar: lo que espera al lector no se está leyendo
-        boolean readerBusy = installation.scannedDocumentsSupported() && documents.readerQueueBusy(run.company());
-        run.modelAllowed = proposer.isPresent() && !readerBusy;
-        if (proposer.isPresent() && !run.modelAllowed) {
+        boolean readerBusy = installation.scannedDocumentsSupported() && documents.readerQueueBusy(batch.companyId());
+        if (proposer.isPresent() && readerBusy) {
             return;
         }
+        Run run = start(batch);
+        proposeAll(run);
+        linkCases(run);
+        findDuplicates(run);
+        finish(batch);
+    }
+
+    private Run start(IntakeBatch batch) {
+        List<IntakeProposal> existing = intake.proposals(batch.companyId(), batch.id());
+        Run run = new Run(batch, existing);
+        run.modelAllowed = proposer.isPresent();
         intake.candidates(run.company(), batch.id()).stream().filter(c -> c.state() == DecisionState.CONFIRMED)
                 .forEach(c -> run.confirmed.put(c.name(), c.projectId().orElseThrow()));
-        List<IntakeProposal> existing = intake.proposals(run.company(), batch.id());
-        rememberUnambiguous(run, existing.stream().filter(p -> p.kind() == ProposalKind.PROJECT).toList());
-        Set<DocumentId> done = existing.stream().map(IntakeProposal::documentId).collect(Collectors.toSet());
-        List<IntakeDocument> all = documents.intakeReadyDocuments(run.company(), batch.id());
-        all.stream().filter(d -> !done.contains(d.id())).forEach(d -> proposeFor(run, d));
-        links(run, all);
-        duplicates(run, all, existing);
-        saveNew(run, existing, all);
-        finish(batch);
+        List<IntakeProposal> projects = existing.stream().filter(p -> p.kind() == ProposalKind.PROJECT).toList();
+        rememberUnambiguous(run, projects);
+        projects.forEach(p -> run.withProjectProposal.add(p.documentId()));
+        return run;
     }
 
     private void finish(IntakeBatch batch) {
@@ -130,21 +159,66 @@ public class ClassifyIntake {
         IntakeBatches.closeIfDone(intake, documents, inReview, clock.instant());
     }
 
+    /** Recorre los documentos del lote por tandas, en orden de llegada. */
+    private void forEachPage(Run run, Consumer<List<IntakeDocument>> action) {
+        long after = 0;
+        List<IntakeDocument> page = documents.intakeReadyDocuments(run.company(), run.batch.id(), after, pageSize);
+        while (!page.isEmpty()) {
+            action.accept(page);
+            after = page.get(page.size() - 1).seq();
+            page = documents.intakeReadyDocuments(run.company(), run.batch.id(), after, pageSize);
+        }
+    }
+
+    /** Primera pasada: las propuestas de cada documento y su tipo, guardadas por tandas. */
+    private void proposeAll(Run run) {
+        forEachPage(run, page -> {
+            Map<DocumentId, String> types = new HashMap<>();
+            for (IntakeDocument d : page) {
+                if (!run.done.contains(d.id())) {
+                    proposeFor(run, d);
+                }
+                remember(run, d);
+                CaseFileRules.documentType(d.text()).ifPresent(t -> types.put(d.id(), t));
+            }
+            save(run, types);
+        });
+    }
+
+    /**
+     * Lo que se queda de un documento para las pasadas siguientes: el número si es una ficha de caso y, si entra en los
+     * duplicados, su firma en el grupo de su proyecto. Un documento con un único proyecto propuesto se compara en ese
+     * proyecto; sin ninguna propuesta de proyecto, en el grupo "" (como en el estudio); los ambiguos, con nadie.
+     */
+    private void remember(Run run, IntakeDocument d) {
+        CaseFileRules.CaseMark mark = CaseFileRules.detect(d.text());
+        if (mark.caseFile() && mark.number().isPresent()) {
+            run.caseNumbers.put(d.id(), mark.number().get());
+        }
+        String project = run.projectOf.get(d.id());
+        if (project == null && run.withProjectProposal.contains(d.id())) {
+            return;
+        }
+        run.signatures.computeIfAbsent(project == null ? "" : project, k -> new ArrayList<>())
+                .add(DuplicateFinder.sign(d.id().value().toString(), d.scan(), d.text()));
+    }
+
+    /** Guarda lo propuesto en la tanda que no estuviera ya guardado, documento a documento, y los tipos. */
+    private void save(Run run, Map<DocumentId, String> types) {
+        List<List<IntakeProposal>> groups = run.made.stream().filter(p -> run.known.add(key(p)))
+                .collect(Collectors.groupingBy(IntakeProposal::documentId, LinkedHashMap::new, Collectors.toList()))
+                .values().stream().toList();
+        run.made.clear();
+        if (!groups.isEmpty() || !types.isEmpty()) {
+            intake.saveClassification(run.company(), run.batch.id(), types, groups);
+        }
+    }
+
     /** El proyecto propuesto de un documento solo cuenta para enlaces y duplicados si es uno solo. */
     private void rememberUnambiguous(Run run, List<IntakeProposal> projects) {
         projects.stream().collect(Collectors.groupingBy(IntakeProposal::documentId)).values().stream()
                 .filter(group -> group.size() == 1).map(group -> group.get(0))
                 .forEach(p -> p.targetProjectId().ifPresent(id -> run.projectOf.put(p.documentId(), id.value().toString())));
-    }
-
-    private void saveNew(Run run, List<IntakeProposal> existing, List<IntakeDocument> all) {
-        Set<String> known = existing.stream().map(ClassifyIntake::key).collect(Collectors.toSet());
-        List<List<IntakeProposal>> groups = run.made.stream().filter(p -> known.add(key(p)))
-                .collect(Collectors.groupingBy(IntakeProposal::documentId, LinkedHashMap::new, Collectors.toList()))
-                .values().stream().toList();
-        Map<DocumentId, String> types = new HashMap<>();
-        all.forEach(d -> CaseFileRules.documentType(d.text()).ifPresent(t -> types.put(d.id(), t)));
-        intake.saveClassification(run.company(), run.batch.id(), types, groups);
     }
 
     private static String key(IntakeProposal p) {
@@ -156,13 +230,13 @@ public class ClassifyIntake {
         List<IntakeProposal> projects = projectProposals(run, d);
         run.made.addAll(projects);
         rememberUnambiguous(run, projects);
+        projects.forEach(p -> run.withProjectProposal.add(p.documentId()));
         CaseFileRules.CaseMark mark = CaseFileRules.detect(d.text());
         if (mark.caseFile() && !mark.reason().isBlank()) {
             run.made.add(proposal(run, d.id(), ProposalKind.CASE_MARK, Optional.empty(), Optional.empty(),
                     mark.number(), ProposalConfidence.HIGH, ProposalSource.RULES, mark.reason()));
         }
     }
-
     /**
      * Un HIGH de las reglas; si no, varios candidatos sin desempate (uno LOW por candidato, con su cita); si las reglas
      * no encuentran ningún proyecto, el modelo (LOW); y, con un ganador LOW, ese.
@@ -223,23 +297,33 @@ public class ClassifyIntake {
         return d.path().filter(p -> p.contains("/")).map(p -> p.substring(0, p.lastIndexOf('/')));
     }
 
-    /** Un documento que cita el número de una ficha de caso del mismo proyecto propuesto. */
-    private void links(Run run, List<IntakeDocument> all) {
-        for (IntakeDocument card : all) {
-            CaseFileRules.CaseMark mark = CaseFileRules.detect(card.text());
-            Optional<String> number = mark.caseFile() ? mark.number() : Optional.empty();
-            String project = run.projectOf.get(card.id());
-            if (number.isEmpty() || project == null) {
-                continue;
+    /** Una ficha de caso con su número y la forma en que se cita. */
+    private record CaseCard(DocumentId id, String number, Pattern citation) {
+    }
+
+    /** Segunda pasada: un documento que cita el número de una ficha de caso del mismo proyecto propuesto. */
+    private void linkCases(Run run) {
+        Map<String, List<CaseCard>> cards = new HashMap<>();
+        run.caseNumbers.forEach((id, number) -> {
+            String project = run.projectOf.get(id);
+            if (project != null) {
+                cards.computeIfAbsent(project, k -> new ArrayList<>()).add(new CaseCard(id, number, citation(number)));
             }
-            Pattern citation = citation(number.get());
-            for (IntakeDocument d : all) {
-                Matcher m = citation.matcher(d.text());
-                if (d != card && project.equals(run.projectOf.get(d.id())) && m.find()) {
-                    run.made.add(proposal(run, d.id(), ProposalKind.CASE_LINK, Optional.empty(), Optional.of(card.id()),
-                            number, ProposalConfidence.HIGH, ProposalSource.RULES, cut(m.group())));
-                }
-            }
+        });
+        if (cards.isEmpty()) {
+            return;
+        }
+        forEachPage(run, page -> {
+            page.forEach(d -> cards.getOrDefault(run.projectOf.get(d.id()), List.of()).forEach(card -> link(run, d, card)));
+            save(run, Map.of());
+        });
+    }
+
+    private void link(Run run, IntakeDocument d, CaseCard card) {
+        Matcher m = card.citation().matcher(d.text());
+        if (!d.id().equals(card.id()) && m.find()) {
+            run.made.add(proposal(run, d.id(), ProposalKind.CASE_LINK, Optional.empty(), Optional.of(card.id()),
+                    Optional.of(card.number()), ProposalConfidence.HIGH, ProposalSource.RULES, cut(m.group())));
         }
     }
 
@@ -249,22 +333,41 @@ public class ClassifyIntake {
         return Pattern.compile("(?i)\\bcaso\\s*:?\\s*" + parts[0] + "\\s*[-–]\\s*" + parts[1] + "\\b");
     }
 
-    private void duplicates(Run run, List<IntakeDocument> all, List<IntakeProposal> existing) {
-        // un documento con un único proyecto propuesto se compara en ese proyecto; sin ninguna propuesta de proyecto, en el
-        // grupo "" (como en el estudio); los ambiguos (varias propuestas) no se comparan con nadie
-        Set<DocumentId> proposed = Stream.concat(existing.stream(), run.made.stream())
-                .filter(p -> p.kind() == ProposalKind.PROJECT).map(IntakeProposal::documentId).collect(Collectors.toSet());
-        List<DuplicateFinder.Candidate> candidates = all.stream()
-                .filter(d -> run.projectOf.containsKey(d.id()) || !proposed.contains(d.id()))
-                .map(d -> new DuplicateFinder.Candidate(d.id().value().toString(), run.projectOf.getOrDefault(d.id(), ""),
-                        d.scan(), d.text())).toList();
-        for (DuplicateFinder.Duplicate dup : DuplicateFinder.find(candidates)) {
-            if (!dup.reason().isBlank()) {
-                run.made.add(proposal(run, new DocumentId(java.util.UUID.fromString(dup.documentId())), dup.kind(),
-                        Optional.empty(), Optional.of(new DocumentId(java.util.UUID.fromString(dup.otherId()))),
-                        Optional.empty(), ProposalConfidence.HIGH, ProposalSource.RULES, cut(dup.reason())));
+    /**
+     * Tercera pasada: los duplicados de cada grupo, preparando solo los documentos de sus parejas y soltándolos al
+     * acabar el grupo.
+     * shortcut: la memoria crece con el grupo mayor (unos 46 KB por documento con parejas del archivo ficticio); el peor
+     * caso es un lote sin ningún proyecto confirmado. Si un grupo no cupiera, juzgar por tandas de parejas.
+     */
+    private void findDuplicates(Run run) {
+        for (List<DuplicateFinder.Signature> group : run.signatures.values()) {
+            List<IdPair> pairs = DuplicateFinder.pairs(group);
+            Map<String, DuplicateFinder.Prepared> prepared = prepare(run, pairs);
+            pairs.stream().filter(p -> prepared.containsKey(p.first()) && prepared.containsKey(p.second()))
+                    .flatMap(p -> DuplicateFinder.judge(prepared.get(p.first()), prepared.get(p.second())).stream())
+                    .filter(dup -> !dup.reason().isBlank()).forEach(dup -> run.made.add(duplicate(run, dup)));
+            save(run, Map.of());
+        }
+    }
+
+    private Map<String, DuplicateFinder.Prepared> prepare(Run run, List<IdPair> pairs) {
+        List<DocumentId> wanted = pairs.stream().flatMap(p -> Stream.of(p.first(), p.second())).distinct()
+                .map(id -> new DocumentId(UUID.fromString(id))).toList();
+        Map<String, DuplicateFinder.Prepared> out = new HashMap<>();
+        for (int i = 0; i < wanted.size(); i += pageSize) {
+            List<DocumentId> slice = wanted.subList(i, Math.min(wanted.size(), i + pageSize));
+            for (IntakeDocument d : documents.intakeReadyDocuments(run.company(), run.batch.id(), slice)) {
+                String id = d.id().value().toString();
+                out.put(id, DuplicateFinder.prepare(new DuplicateFinder.Candidate(id, "", d.scan(), d.text())));
             }
         }
+        return out;
+    }
+
+    private IntakeProposal duplicate(Run run, DuplicateFinder.Duplicate dup) {
+        return proposal(run, new DocumentId(UUID.fromString(dup.documentId())), dup.kind(), Optional.empty(),
+                Optional.of(new DocumentId(UUID.fromString(dup.otherId()))), Optional.empty(), ProposalConfidence.HIGH,
+                ProposalSource.RULES, cut(dup.reason()));
     }
 
     private IntakeProposal proposal(Run run, DocumentId document, ProposalKind kind, Optional<ProjectId> project,
