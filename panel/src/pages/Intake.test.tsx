@@ -261,6 +261,8 @@ test('aSingleScanLeftIsSaidInSingular', async () => {
 test.each([
   ['the list is not finished', reading({ awaitingReader: 338 })],
   ['the batch is closed', () => batch({ state: 'CLOSED', awaitingReader: 338 })],
+  ['there is no reader (its own warning says so)',
+    () => batch({ awaitingReader: 338, warnings: [{ code: 'NO_READER', message: 'No hay lector OCR: los escaneos esperan.' }] })],
 ])('noScansLeftNoticeWhen %s', async (_, route) => {
   show({ [batchRoute]: route });
   await screen.findByText('Subidos');
