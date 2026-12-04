@@ -49,6 +49,18 @@ final class ApiClient {
                 .POST(BodyPublishers.ofString(MAPPER.writeValueAsString(body))), headers);
     }
 
+    Reply form(String path, Map<String, String> fields, String... headers) {
+        String body = fields.entrySet().stream().map(e -> encode(e.getKey()) + "=" + encode(e.getValue()))
+                .collect(java.util.stream.Collectors.joining("&"));
+        return send(HttpRequest.newBuilder(URI.create(base + path))
+                .header("Content-Type", "application/x-www-form-urlencoded").POST(BodyPublishers.ofString(body)),
+                headers);
+    }
+
+    private static String encode(String value) {
+        return java.net.URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
     Reply put(String path, Object body, String... headers) {
         return send(HttpRequest.newBuilder(URI.create(base + path)).header("Content-Type", "application/json")
                 .PUT(BodyPublishers.ofString(MAPPER.writeValueAsString(body))), headers);
