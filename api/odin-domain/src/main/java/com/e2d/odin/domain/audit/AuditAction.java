@@ -71,5 +71,6 @@ public enum AuditAction {
     CHAT_DISABLED,
     ADMIN_CHAT_KEY_ISSUED,
     ADMIN_CHAT_KEY_REVOKED,
-    CHAT_QUERY
+    CHAT_QUERY,
+    OAUTH_CONNECTED
 }
