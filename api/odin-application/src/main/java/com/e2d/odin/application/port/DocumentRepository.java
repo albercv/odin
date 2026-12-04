@@ -82,8 +82,11 @@ public interface DocumentRepository {
     /** Recuentos de los documentos del lote: subidos (sin retirar) y los que aún no se han leído. */
     IntakeCounts intakeCounts(CompanyId companyId, IntakeBatchId batchId);
 
-    /** El texto (páginas unidas) de cada documento ya leído y sin retirar del lote, pendientes incluidos. */
-    List<String> intakeTexts(CompanyId companyId, IntakeBatchId batchId);
+    /**
+     * Una tanda de los documentos ya leídos y sin retirar del lote, pendientes o no, con su texto (páginas unidas): los
+     * {@code limit} siguientes a {@code afterSeq} por orden de llegada.
+     */
+    List<IntakeDocument> intakeTexts(CompanyId companyId, IntakeBatchId batchId, long afterSeq, int limit);
 
     /**
      * Una tanda de los documentos READY, sin retirar y aún pendientes del lote, con su texto, solo por la ruta de la
