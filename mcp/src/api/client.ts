@@ -55,10 +55,20 @@ export interface ApiClient {
   activity(query: string): Promise<ActivityPage>;
 }
 
+/** Con la clave del trabajador (stdio, en su equipo). */
 export function createApiClient(baseUrl: string, accessKey: string): ApiClient {
+  return clientWith(baseUrl, { Authorization: `Bearer ${accessKey}` });
+}
+
+/** El MCP remoto: actúa con el permiso del conector y el secreto interno; el token de la IA nunca llega a la API. */
+export function createGrantApiClient(baseUrl: string, grantId: string, internalToken: string): ApiClient {
+  return clientWith(baseUrl, { 'X-Odin-Internal': internalToken, 'X-Odin-Grant': grantId });
+}
+
+function clientWith(baseUrl: string, credentials: Record<string, string>): ApiClient {
   const base = baseUrl.replace(/\/+$/, '');
   const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-    const response = await send(base + path, method, accessKey, body);
+    const response = await send(base + path, method, credentials, body);
     if (!response.ok) throw new ApiError(response.status, await problemDetail(response));
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
@@ -102,11 +112,11 @@ function caseFileCalls(call: Call): Pick<ApiClient, 'caseFile' | 'caseFileText' 
   };
 }
 
-async function send(url: string, method: string, accessKey: string, body?: unknown): Promise<Response> {
+async function send(url: string, method: string, credentials: Record<string, string>, body?: unknown): Promise<Response> {
   try {
     return await fetch(url, {
       method,
-      headers: { Authorization: `Bearer ${accessKey}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { ...credentials, 'Content-Type': 'application/json', Accept: 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

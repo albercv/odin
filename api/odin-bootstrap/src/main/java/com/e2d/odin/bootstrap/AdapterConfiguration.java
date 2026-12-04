@@ -3,6 +3,8 @@ package com.e2d.odin.bootstrap;
 import com.e2d.odin.adapter.filestore.FileSystemOriginalFileStore;
 import com.e2d.odin.adapter.postgres.PostgresAccessKeyRepository;
 import com.e2d.odin.adapter.postgres.PostgresAdminChatKeyRepository;
+import com.e2d.odin.adapter.postgres.PostgresOAuthRepository;
+import com.e2d.odin.application.port.OAuthRepository;
 import com.e2d.odin.application.port.AdminChatKeyRepository;
 import com.e2d.odin.adapter.postgres.PostgresAuditLog;
 import com.e2d.odin.adapter.postgres.PostgresAuditReader;
@@ -126,6 +128,11 @@ public class AdapterConfiguration {
     @Bean
     AdminChatKeyRepository adminChatKeyRepository(ScopedTransactions tx) {
         return new PostgresAdminChatKeyRepository(tx);
+    }
+
+    @Bean
+    OAuthRepository oauthRepository(ScopedTransactions tx) {
+        return new PostgresOAuthRepository(tx);
     }
 
     @Bean

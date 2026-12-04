@@ -39,7 +39,7 @@ public class ResolveActor {
     }
 
     public Actor fromAccessKey(String plainKey) {
-        AccessKey key = findKey(plainKey);
+        AccessKey key = accessKey(plainKey);
         return worker(key.userId(), key.companyId());
     }
 
@@ -67,7 +67,8 @@ public class ResolveActor {
         return new Actor(user.id(), user.displayName(), Role.COMPANY_ADMIN, companies);
     }
 
-    private AccessKey findKey(String plainKey) {
+    /** La clave vigente que corresponde a ese valor; no comprueba a la persona (para eso, {@link #worker}). */
+    public AccessKey accessKey(String plainKey) {
         boolean wellFormed = plainKey != null && plainKey.startsWith(KEY_PREFIX)
                 && plainKey.length() > SECRET_START && plainKey.charAt(SECRET_START - 1) == '_';
         if (!wellFormed) {
