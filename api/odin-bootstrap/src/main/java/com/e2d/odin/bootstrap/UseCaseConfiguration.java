@@ -1,5 +1,14 @@
 package com.e2d.odin.bootstrap;
 
+import com.e2d.odin.application.oauth.AuthorizeWithAccessKey;
+import com.e2d.odin.application.oauth.ExchangeAuthorizationCode;
+import com.e2d.odin.application.oauth.IntrospectAccessToken;
+import com.e2d.odin.application.oauth.OAuthSettings;
+import com.e2d.odin.application.oauth.RefreshAccessToken;
+import com.e2d.odin.application.oauth.RegisterClient;
+import com.e2d.odin.application.oauth.ResolveGrantActor;
+import com.e2d.odin.application.oauth.TokenMinter;
+import com.e2d.odin.application.port.OAuthRepository;
 import com.e2d.odin.application.audit.CheckAuditSeal;
 import com.e2d.odin.application.audit.ExportAuditActivity;
 import com.e2d.odin.application.audit.GetAuditIntegrity;
@@ -34,6 +43,7 @@ import com.e2d.odin.application.casefile.ListCaseFileEvents;
 import com.e2d.odin.application.casefile.ReadCaseFile;
 import com.e2d.odin.application.casefile.RemoveFromCaseFile;
 import com.e2d.odin.application.casefile.UploadToCaseFile;
+import com.e2d.odin.application.document.ReaderAvailability;
 import com.e2d.odin.application.document.GetDocument;
 import com.e2d.odin.application.document.ListCompanyDocuments;
 import com.e2d.odin.application.document.MarkCaseDocuments;
@@ -225,6 +235,47 @@ public class UseCaseConfiguration {
             AccessKeyRepository keys, UserRepository users, MembershipRepository memberships,
             AdminSessions sessions, SecretHasher secrets) {
         return new ResolveActor(keys, users, memberships, sessions, secrets);
+    }
+
+    @Bean
+    TokenMinter tokenMinter(OAuthSettings settings, OAuthRepository repository, SecretHasher secrets,
+            TokenGenerator tokens, IdGenerator ids, Clock clock) {
+        return new TokenMinter(settings, repository, secrets, tokens, ids, clock);
+    }
+
+    @Bean
+    RegisterClient registerClient(OAuthSettings settings, TokenGenerator tokens) {
+        return new RegisterClient(settings, tokens);
+    }
+
+    @Bean
+    AuthorizeWithAccessKey authorizeWithAccessKey(OAuthSettings settings, ResolveActor actors,
+            OAuthRepository repository, SecretHasher secrets, TokenGenerator tokens, IdGenerator ids, Clock clock,
+            AuditLog audit) {
+        return new AuthorizeWithAccessKey(settings, actors, repository, secrets, tokens, ids, clock, audit);
+    }
+
+    @Bean
+    ResolveGrantActor resolveGrantActor(OAuthRepository repository, AccessKeyRepository keys, ResolveActor actors) {
+        return new ResolveGrantActor(repository, keys, actors);
+    }
+
+    @Bean
+    ExchangeAuthorizationCode exchangeAuthorizationCode(OAuthSettings settings, OAuthRepository repository,
+            SecretHasher secrets, TokenMinter minter, ResolveGrantActor grants, IdGenerator ids, Clock clock) {
+        return new ExchangeAuthorizationCode(settings, repository, secrets, minter, grants, ids, clock);
+    }
+
+    @Bean
+    RefreshAccessToken refreshAccessToken(OAuthSettings settings, OAuthRepository repository, SecretHasher secrets,
+            TokenMinter minter, ResolveGrantActor grants, Clock clock) {
+        return new RefreshAccessToken(settings, repository, secrets, minter, grants, clock);
+    }
+
+    @Bean
+    IntrospectAccessToken introspectAccessToken(OAuthSettings settings, OAuthRepository repository,
+            SecretHasher secrets, ResolveGrantActor grants, Clock clock) {
+        return new IntrospectAccessToken(settings, repository, secrets, grants, clock);
     }
 
     @Bean
@@ -814,10 +865,17 @@ public class UseCaseConfiguration {
         };
     }
 
+    /** Siempre, aunque no haya carril del lector: lo lee {@link GetIntakeBatch}. */
+    @Bean
+    ReaderAvailability readerAvailability() {
+        return new ReaderAvailability();
+    }
+
     @Bean
     GetIntakeBatch getIntakeBatch(IntakeRepository intake, DocumentRepository documents,
-            InstallationSettings installationSettings, IntakeSettings intakeSettings) {
-        return new GetIntakeBatch(intake, documents, installationSettings, intakeSettings);
+            InstallationSettings installationSettings, IntakeSettings intakeSettings,
+            ReaderAvailability readerAvailability) {
+        return new GetIntakeBatch(intake, documents, installationSettings, intakeSettings, readerAvailability);
     }
 
     @Bean

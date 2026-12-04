@@ -9,7 +9,10 @@ import com.e2d.odin.application.shared.SessionSettings;
 import com.e2d.odin.application.shared.UploadSettings;
 import com.e2d.odin.application.shared.TaggingWindow;
 import java.time.Clock;
+import com.e2d.odin.application.oauth.OAuthSettings;
 import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import org.springframework.beans.factory.annotation.Value;
@@ -62,6 +65,14 @@ public class SettingsConfiguration {
             throw new IllegalArgumentException("odin.tagger.window debe ser «always» o «HH:mm-HH:mm»: " + value);
         }
         return TaggingWindow.between(LocalTime.parse(parts[0]), LocalTime.parse(parts[1]), zone);
+    }
+
+    @Bean
+    OAuthSettings oauthSettings(@Value("${odin.oauth.issuer:}") String issuer,
+            @Value("${odin.oauth.redirect-uris:}") List<String> redirectUris,
+            @Value("${odin.oauth.access-ttl:PT1H}") Duration accessTtl,
+            @Value("${odin.oauth.refresh-ttl:P30D}") Duration refreshTtl) {
+        return new OAuthSettings(Optional.of(issuer), redirectUris, accessTtl, refreshTtl);
     }
 
     @Bean

@@ -21,6 +21,7 @@ export const ACTIONS: Record<string, string> = {
   INTAKE_PROJECTS_DECIDED: 'Proyectos decididos', INTAKE_PROJECT_LIST_CLOSED: 'Lista de proyectos cerrada', INTAKE_PROPOSALS_CONFIRMED: 'Propuestas confirmadas',
   INTAKE_PROPOSAL_DECIDED: 'Propuesta decidida', INTAKE_DOCUMENT_DISCARDED: 'Documento descartado', INTAKE_DOCUMENT_PLACED: 'Documento colocado', INTAKE_CLOSED: 'Primera carga cerrada', DOCUMENT_SCAN_UNLINKED: 'Copia escaneada desvinculada',
   UPLOAD_LINK_ISSUED: 'Enlace de subida emitido', ORIGINAL_LINK_ISSUED: 'Enlace al original emitido', ACTIVITY_EXPORTED: 'Registro exportado',
+  OAUTH_CONNECTED: 'IA conectada con la clave (conector)',
 };
 
 export const CHANNELS: Record<string, string> = { PANEL: 'Panel', API: 'API', CHAT: 'Chat', CHAT_ADMIN: 'Chat (administración)', SCRIPT: 'Guion', SYSTEM: 'Sistema' };

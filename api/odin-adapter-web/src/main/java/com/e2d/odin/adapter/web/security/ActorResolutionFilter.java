@@ -4,10 +4,13 @@ import com.e2d.odin.application.identity.AdminChatToken;
 import com.e2d.odin.application.identity.ChatAccess;
 import com.e2d.odin.application.identity.ResolveActor;
 import com.e2d.odin.application.identity.ResolveAdminChatKey;
+import com.e2d.odin.application.oauth.ResolveGrantActor;
 import com.e2d.odin.domain.identity.Actor;
 import com.e2d.odin.domain.shared.ForbiddenException;
+import com.e2d.odin.domain.shared.UnauthorizedException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -16,7 +19,8 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
  * Bearer de trabajador solo en las rutas del trabajador; cookie solo en /v1/admin; la clave de administrador del chat
- * solo en {@link ChatRoutes}. El resto es público.
+ * solo en {@link ChatRoutes}. El MCP remoto entra en las rutas del trabajador con el permiso del conector
+ * ({@code X-Odin-Grant}) y el secreto interno, nunca con el token de la IA. El resto es público.
  */
 @Component
 @Order(2)
@@ -27,12 +31,17 @@ public class ActorResolutionFilter extends GuardFilter {
 
     private final ResolveActor resolveActor;
     private final ResolveAdminChatKey resolveChatKey;
+    private final ResolveGrantActor resolveGrant;
+    private final InternalCaller internal;
 
     public ActorResolutionFilter(@Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver,
-            ResolveActor resolveActor, ResolveAdminChatKey resolveChatKey) {
+            ResolveActor resolveActor, ResolveAdminChatKey resolveChatKey, ResolveGrantActor resolveGrant,
+            InternalCaller internal) {
         super(resolver);
         this.resolveActor = resolveActor;
         this.resolveChatKey = resolveChatKey;
+        this.resolveGrant = resolveGrant;
+        this.internal = internal;
     }
 
     @Override
@@ -50,9 +59,21 @@ public class ActorResolutionFilter extends GuardFilter {
             resolveActor.fromAccessKey(bearer(request));
             throw new ForbiddenException("Esta ruta solo admite la clave de administrador para el chat");
         } else if (WorkerRoutes.isWorkerPath(path)) {
-            actor = resolveActor.fromAccessKey(bearer(request));
+            String grant = request.getHeader(InternalCaller.GRANT_HEADER);
+            actor = grant == null ? resolveActor.fromAccessKey(bearer(request)) : fromGrant(grant, request);
         }
         request.setAttribute(CurrentActor.ATTRIBUTE, actor);
+    }
+
+    private Actor fromGrant(String grant, HttpServletRequest request) {
+        if (!internal.accepts(request)) {
+            throw new UnauthorizedException(ResolveActor.INVALID_CREDENTIALS);
+        }
+        try {
+            return resolveGrant.execute(UUID.fromString(grant));
+        } catch (IllegalArgumentException e) {
+            throw new UnauthorizedException(ResolveActor.INVALID_CREDENTIALS);
+        }
     }
 
     static String bearer(HttpServletRequest request) {

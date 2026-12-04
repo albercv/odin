@@ -19,6 +19,9 @@ ODIN_UPLOAD_MAX_BYTES=52428800
 ODIN_API_PORT=$DEMO_API_PORT
 ODIN_PANEL_PORT=$DEMO_PANEL_PORT
 ODIN_MCP_PORT=$DEMO_MCP_PORT
+ODIN_OAUTH_ISSUER=http://127.0.0.1:$DEMO_PANEL_PORT
+ODIN_OAUTH_REDIRECT_URIS=http://127.0.0.1:$DEMO_PANEL_PORT/demo-callback
+ODIN_MCP_INTERNAL_TOKEN=$(openssl rand -hex 24)
 EOF
 COMPOSE=(docker compose -p "$DEMO_PROJECT" -f "$ROOT/deploy/compose.yaml" -f "$ROOT/deploy/demo/compose.reader-stub.yaml" -f "$ROOT/deploy/demo/compose.tagger-stub.yaml" --env-file "$ENV_FILE")
 cleanup() {
