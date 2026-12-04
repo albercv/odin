@@ -95,8 +95,23 @@ class IntakeBatchTest {
                 .contains(new ClassificationFailure(ClassificationFailureKind.OUT_OF_MEMORY, NOW.plusSeconds(5)));
         assertThat(failed.classification().startedAt()).isEmpty();
         assertThatThrownBy(() -> failed.startClassification(NOW)).isInstanceOf(ConflictException.class);
-        assertThatThrownBy(() -> readingWithList().finishReading().failClassification(ClassificationFailureKind.ERROR, NOW))
-                .isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> readingWithList().finishReading().close(NOW)
+                .failClassification(ClassificationFailureKind.ERROR, NOW)).isInstanceOf(ConflictException.class);
+    }
+
+    /** Encargo 39: la pasada tardía en revisión pone su marca, la quita al terminar y puede fallar sin cambiar de estado. */
+    @Test
+    void anInReviewBatchStartsEndsAndFailsALatePassWithoutLeavingReview() {
+        IntakeBatch inReview = readingWithList().finishReading();
+
+        IntakeBatch started = inReview.startClassification(NOW);
+        assertThat(started.classification().startedAt()).contains(NOW);
+        assertThat(started.endClassification()).isEqualTo(inReview);
+        IntakeBatch failed = started.failClassification(ClassificationFailureKind.ERROR, NOW);
+        assertThat(failed.state()).isEqualTo(IntakeState.IN_REVIEW);
+        assertThat(failed.classificationFailed()).isTrue();
+        assertThatThrownBy(() -> failed.startClassification(NOW)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> inReview.close(NOW).startClassification(NOW)).isInstanceOf(ConflictException.class);
     }
 
     @Test

@@ -31,6 +31,7 @@ import com.e2d.odin.domain.shared.ConflictException;
 import com.e2d.odin.domain.shared.ForbiddenException;
 import com.e2d.odin.domain.shared.NotFoundException;
 import com.e2d.odin.domain.shared.ProjectVisibility;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -237,6 +238,22 @@ class IntakeUploadTest {
 
         assertThat(withReader.execute(admin, company, batch.id()).counts().reading()).isEqualTo(2);
         assertThat(withoutReader.execute(admin, company, batch.id()).counts().reading()).isEqualTo(1);
+    }
+
+    /** Encargo 39: con la lista terminada, los escaneos sin texto (en cola o leyéndose) esperan sin parar el lote. */
+    @Test
+    void countsTreatScansAsNotReadingOnceTheListIsClosed() {
+        inBatch(com.e2d.odin.domain.document.DocumentStatus.PENDING_READER, "a/escaneo.pdf");
+        inBatch(com.e2d.odin.domain.document.DocumentStatus.READER_PROCESSING, "a/leyendose.pdf");
+        inBatch(com.e2d.odin.domain.document.DocumentStatus.PROCESSING, "a/texto.pdf");
+        intake.save(intake.find(company, batch.id()).orElseThrow().startReading());
+
+        assertThat(get.execute(admin, company, batch.id()).counts().reading()).isEqualTo(3);
+        assertThat(get.execute(admin, company, batch.id()).counts().awaitingReader()).isEqualTo(2);
+        intake.save(intake.find(company, batch.id()).orElseThrow().closeProjectList(admin.userId(), Instant.EPOCH));
+
+        assertThat(get.execute(admin, company, batch.id()).counts().reading()).isEqualTo(1);
+        assertThat(get.execute(admin, company, batch.id()).counts().awaitingReader()).isEqualTo(2);
     }
 
     @Test

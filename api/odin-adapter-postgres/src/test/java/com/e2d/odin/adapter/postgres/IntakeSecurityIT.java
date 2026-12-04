@@ -63,11 +63,15 @@ class IntakeSecurityIT extends AbstractPostgresIT {
 
     /** Cuenta filas con el rol de la aplicación y las variables de sesión dadas, sin ningún filtro propio. */
     private int count(String table, String includeIntake) {
+        return count(table, includeIntake, company);
+    }
+
+    private int count(String table, String includeIntake, CompanyId as) {
         return new TransactionTemplate(new DataSourceTransactionManager(Db.app())).execute(status -> {
             JdbcClient jdbc = JdbcClient.create(Db.app());
             jdbc.sql("SELECT set_config('app.company_ids', :c, true), set_config('app.group_scope', 'off', true), "
                     + "set_config('app.all_projects', 'on', true), set_config('app.include_intake', :i, true)")
-                    .param("c", company.value().toString()).param("i", includeIntake).query().singleRow();
+                    .param("c", as.value().toString()).param("i", includeIntake).query().singleRow();
             return jdbc.sql("SELECT count(*) FROM " + table).query(Integer.class).single();
         });
     }
@@ -89,6 +93,18 @@ class IntakeSecurityIT extends AbstractPostgresIT {
         assertThat(count("intake_proposal", "off")).isZero();
         assertThat(count("intake_batch", "on")).isEqualTo(1);
         assertThat(count("intake_proposal", "on")).isEqualTo(1);
+    }
+
+    /** Encargo 39: lo que la clasificación deja de cada documento es de la bandeja y de su empresa. */
+    @Test
+    void classifiedRowsAreOnlyForTheTrayOfTheirCompany() {
+        intake.saveClassification(company, batch.id(), java.util.Map.of(), List.of(), List.of(
+                new com.e2d.odin.application.port.ClassifiedDocument(pending.id(), Optional.of(""), Optional.empty(),
+                        false, Optional.empty(), true)));
+
+        assertThat(count("intake_classified_document", "off")).isZero();
+        assertThat(count("intake_classified_document", "on")).isEqualTo(1);
+        assertThat(count("intake_classified_document", "on", newCompany())).isZero();
     }
 
     @Test

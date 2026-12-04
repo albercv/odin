@@ -242,7 +242,8 @@ public class PostgresDocumentRepository implements DocumentRepository {
                        count(*) FILTER (WHERE withdrawn_at IS NULL
                            AND status IN ('RECEIVED', 'PROCESSING', 'PENDING_READER', 'READER_PROCESSING')) AS reading,
                        count(*) FILTER (WHERE withdrawn_at IS NULL AND intake_pending) AS pending,
-                       count(*) FILTER (WHERE withdrawn_at IS NULL AND status = 'PENDING_READER') AS awaiting_reader,
+                       count(*) FILTER (WHERE withdrawn_at IS NULL
+                           AND status IN ('PENDING_READER', 'READER_PROCESSING')) AS awaiting_reader,
                        count(*) FILTER (WHERE withdrawn_at IS NULL AND status = 'READY') AS read,
                        count(*) FILTER (WHERE withdrawn_at IS NULL AND status = 'FAILED') AS failed
                 FROM document WHERE company_id = :company AND intake_batch_id = :batch""")
@@ -271,8 +272,39 @@ public class PostgresDocumentRepository implements DocumentRepository {
         if (ids.isEmpty()) {
             return List.of();
         }
-        return readyDocuments(companyId, batchId, "AND d.intake_pending AND d.id IN (:ids)", "",
+        return readyDocuments(companyId, batchId, "AND d.id IN (:ids)", "",
                 Map.of("ids", ids.stream().map(DocumentId::value).toList()));
+    }
+
+    /** Sin la fila que deja la clasificación (V37). */
+    private static final String WITHOUT_ROW =
+            " AND NOT EXISTS (SELECT 1 FROM intake_classified_document c WHERE c.document_id = d.id)";
+
+    /** Pendiente y sin fila. */
+    private static final String LATE = "AND d.intake_pending" + WITHOUT_ROW;
+
+    @Override
+    public List<IntakeDocument> intakeLateDocuments(CompanyId companyId, IntakeBatchId batchId, long afterSeq,
+            int limit) {
+        return readyDocuments(companyId, batchId, LATE + " AND d.seq > :after", "LIMIT :limit",
+                Map.of("after", afterSeq, "limit", limit));
+    }
+
+    @Override
+    public List<IntakeDocument> intakePlacedWithoutRow(CompanyId companyId, IntakeBatchId batchId, long afterSeq,
+            int limit) {
+        return readyDocuments(companyId, batchId, "AND NOT d.intake_pending" + WITHOUT_ROW + " AND d.seq > :after",
+                "LIMIT :limit", Map.of("after", afterSeq, "limit", limit));
+    }
+
+    /** Con páginas, como el JOIN de {@link #readyDocuments}: un documento sin páginas no saldría nunca de tardío. */
+    @Override
+    public int intakeLateCount(CompanyId companyId, IntakeBatchId batchId) {
+        return pipeline.inScope(CompanyScope.of(companyId), ProjectVisibility.all(), jdbc -> jdbc.sql("""
+                SELECT count(*)::int FROM document d WHERE d.company_id = :company AND d.intake_batch_id = :batch
+                AND d.withdrawn_at IS NULL AND d.status = 'READY'
+                AND EXISTS (SELECT 1 FROM document_page p WHERE p.document_id = d.id)""" + LATE)
+                .param("company", companyId.value()).param("batch", batchId.value()).query(Integer.class).single());
     }
 
     private List<IntakeDocument> readyDocuments(CompanyId companyId, IntakeBatchId batchId, String filter, String limit,

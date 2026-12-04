@@ -655,8 +655,8 @@ public final class Responses {
     }
 
     @Schema(description = "uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; "
-            + "read: leídos; failed: no se pudieron leer; awaitingReader: escaneos que esperan al lector OCR (dentro de "
-            + "reading si hay lector); "
+            + "read: leídos; failed: no se pudieron leer; awaitingReader: escaneos sin texto, que esperan al lector OCR o "
+            + "los está leyendo (dentro de reading si hay lector y la lista de proyectos no está terminada); "
             + "alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; "
             + "proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos "
             + "pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista "

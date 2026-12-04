@@ -38,11 +38,14 @@ final class IntakeBatches {
         return batch;
     }
 
-    /** Los recuentos del lote con la definición de «leyendo» de la primera carga: sin lector, lo escaneado espera. */
-    static IntakeCounts counts(DocumentRepository documents, InstallationSettings installation, CompanyId companyId,
-            IntakeBatchId batchId) {
-        IntakeCounts counts = documents.intakeCounts(companyId, batchId);
-        return installation.scannedDocumentsSupported() ? counts : counts.withoutReader();
+    /**
+     * Los recuentos del lote con la definición de «leyendo» de la primera carga: sin lector, lo escaneado espera. Con la
+     * lista terminada, los escaneos sin texto tampoco cuentan (encargo 39): si se terminó de la forma normal no quedaba
+     * ninguno, así que solo pueden ser los que se dejaron para después.
+     */
+    static IntakeCounts counts(DocumentRepository documents, InstallationSettings installation, IntakeBatch batch) {
+        IntakeCounts counts = documents.intakeCounts(batch.companyId(), batch.id());
+        return installation.scannedDocumentsSupported() && !batch.projectListClosed() ? counts : counts.withoutReader();
     }
 
     /** Sin documentos pendientes ni propuestas por decidir, el lote en revisión se cierra. Uno ya cerrado se deja como está. */

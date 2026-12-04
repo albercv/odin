@@ -43,7 +43,7 @@ public class GetIntakeBatch {
 
     public IntakeBatchView execute(Actor actor, CompanyId companyId, IntakeBatchId batchId) {
         IntakeBatch batch = IntakeBatches.require(intake, actor, companyId, batchId);
-        IntakeCounts counts = IntakeBatches.counts(documents, installation, companyId, batchId);
+        IntakeCounts counts = IntakeBatches.counts(documents, installation, batch);
         Map<ProposalKind, Integer> proposed = new EnumMap<>(ProposalKind.class);
         List<IntakeProposal> all = intake.proposals(companyId, batchId);
         all.stream().filter(IntakeProposal::open).forEach(p -> proposed.merge(p.kind(), 1, Integer::sum));

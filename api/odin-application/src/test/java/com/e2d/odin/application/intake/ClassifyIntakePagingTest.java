@@ -68,7 +68,7 @@ class ClassifyIntakePagingTest {
 
     private final InMemoryOrganizationRepository orgs = new InMemoryOrganizationRepository();
     private final InMemoryDocumentRepository docs = new InMemoryDocumentRepository();
-    private final InMemoryIntakeRepository intake = new InMemoryIntakeRepository();
+    private final InMemoryIntakeRepository intake = new InMemoryIntakeRepository(docs);
     private final SequenceIdGenerator ids = new SequenceIdGenerator();
     private final CompanyId company = Fixtures.company(orgs);
     private final Map<DocumentId, String> paths = new HashMap<>();
@@ -99,6 +99,10 @@ class ClassifyIntakePagingTest {
 
     private Set<String> classifiedWithPageSize(int pageSize) {
         load();
+        return classify(pageSize);
+    }
+
+    private Set<String> classify(int pageSize) {
         new ClassifyIntake(intake, docs, Optional.empty(), ids, new InstallationSettings("t", false), new MutableClock(),
                 pageSize, new ClassificationProgress()).execute();
         assertThat(intake.find(company, batch.id()).orElseThrow().state()).isNotEqualTo(IntakeState.READING);
@@ -125,6 +129,23 @@ class ClassifyIntakePagingTest {
         Set<String> whole = new ClassifyIntakePagingTest().classifiedWithPageSize(100);
 
         assertThat(classifiedWithPageSize(pageSize)).isEqualTo(whole);
+    }
+
+    /**
+     * Encargo 39: un lote que ya estaba en revisión antes de V37 no tiene filas. La primera pasada tardía lo recorre
+     * entero, con enlaces y duplicados leídos de las filas, y da lo mismo que la primera pasada.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3})
+    void anInReviewBatchWithoutRowsGetsTheSameProposalsFromTheLatePass(int pageSize) {
+        Set<String> whole = new ClassifyIntakePagingTest().classifiedWithPageSize(100);
+        load();
+        batch = batch.finishReading();
+        intake.save(batch);
+
+        assertThat(classify(pageSize)).isEqualTo(whole);
+        assertThat(intake.find(company, batch.id()).orElseThrow().state()).isEqualTo(IntakeState.IN_REVIEW);
+        assertThat(docs.largestIntakeRead).isLessThanOrEqualTo(pageSize);
     }
 
     @ParameterizedTest
