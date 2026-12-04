@@ -507,7 +507,7 @@ public class TestWiring {
     }
 
     @Bean ListOpenIntakeBatches listOpenIntakeBatches() {
-        return new ListOpenIntakeBatches(intake, docs);
+        return new ListOpenIntakeBatches(intake, docs, installationSettings(), intakeSettings);
     }
     @Bean CloseIntakeBatch closeIntakeBatch() {
         return new CloseIntakeBatch(intake, clock(), auditLog());

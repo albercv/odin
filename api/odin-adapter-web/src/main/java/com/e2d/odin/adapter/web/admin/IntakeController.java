@@ -119,7 +119,8 @@ public class IntakeController {
     @GetMapping(BATCHES)
     public Responses.OpenIntakeBatches openBatches(@RequestAttribute(CurrentActor.ATTRIBUTE) Actor actor,
             @PathVariable UUID companyId) {
-        return Responses.OpenIntakeBatches.from(openBatches.execute(actor, new CompanyId(companyId)));
+        return Responses.OpenIntakeBatches.from(openBatches.execute(actor, new CompanyId(companyId)),
+                openBatches.warnings());
     }
 
     @GetMapping(BATCHES + "/{batchId}")
