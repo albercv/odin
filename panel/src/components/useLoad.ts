@@ -5,7 +5,7 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
   const [error, setError] = useState<string>();
   const run = useCallback(load, deps);
   const reload = useCallback(() => {
-    run().then(setData, (e: Error) => setError(e.message));
+    run().then((loaded) => { setData(loaded); setError(undefined); }, (e: Error) => setError(e.message));
   }, [run]);
   useEffect(reload, [reload]);
   return { data, error, reload };

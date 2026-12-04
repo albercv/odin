@@ -12,7 +12,7 @@ Diseño: `docs/superpowers/specs/2026-11-09-api-central-design.md`.
 
 ## Repositorio
 
-- Privado en GitHub (`albercv/odin`). Solo entra quien invite el propietario.
+- En GitHub (`albercv/odin`). Código propietario, todos los derechos reservados: ver [`LICENSE`](LICENSE). Solo escribe en él quien invite el propietario.
 - Ramas (gitflow por PR, D-122):
   - `feature/<nombre>` sale de `develop`, y cada tarea va en `task/<feature>/<tarea>`, que se une a su feature por PR.
   - Antes de pedir el visto bueno, la feature se pone al día con `develop` y, si trae migración, se ensaya la actualización sobre una copia de la base.
@@ -26,7 +26,7 @@ Diseño: `docs/superpowers/specs/2026-11-09-api-central-design.md`.
 
 Cada PR a `develop` o `main`, cada push a esas ramas y cada ejecución manual lanzan `.github/workflows/validacion.yml` en GitHub Actions. Es un solo job que ejecuta siempre los mismos objetivos que `make check` (`check-api`, `check-mcp`, `check-panel` y `check-instalacion`), uno tras otro, y muestra todos los fallos a la vez, solo con datos ficticios y sin secretos.
 
-- No se mergea ningún PR con la validación en rojo o sin terminar. GitHub no puede imponerlo en este repositorio privado, que no tiene protección de ramas en el plan gratuito: lo impone quien hace el merge.
+- No se mergea ningún PR con la validación en rojo o sin terminar. Hoy no hay protección de ramas en GitHub: lo impone quien hace el merge.
 - La instalación del propietario (pila `odin`) solo instala lo validado. `make instalacion-actualizar` y `make instalacion-desplegar` instalan un commit que está en `origin/<rama>` y cuya ejecución de `validacion.yml` por push ha terminado en verde, y instalan ese commit exacto.
 - La rama sale de `RAMA=develop|main` en la orden o de `ODIN_RAMA_INSTALACION` en `deploy/.env`. Sin una ni otra, la orden se niega y explica cómo fijarla.
 - La puerta se niega con «No se ha cambiado nada.» si falta `gh` o no tiene sesión, si no hay red, o si la validación está pendiente o en rojo. `CONSTRUIR=no` se niega en la instalación del propietario.
