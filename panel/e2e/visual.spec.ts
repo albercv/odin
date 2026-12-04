@@ -137,7 +137,7 @@ async function openReview(page: Page, company = 'Empresa A'): Promise<void> {
 // La bandeja se prueba con respuestas fijas de la API: no hay lote real en los datos de la demo.
 async function openIntake(page: Page): Promise<void> {
   const item = (id: string, title: string) => ({ id, documentId: `d-${id}`, title, source: 'RULES', reason: `${title}, cabecera` });
-  const batch = { id: 'b1', companyId: 'c1', channel: 'COMMAND', state: 'IN_REVIEW', createdAt: '2026-11-13T10:00:00Z', uploaded: 40, reading: 0, pending: 12, alreadyThere: 3, discarded: 1, proposed: { PROJECT: 2 }, unplaced: 1,
+  const batch = { id: 'b1', companyId: 'c1', channel: 'COMMAND', state: 'IN_REVIEW', createdAt: '2026-11-13T10:00:00Z', uploaded: 40, reading: 0, pending: 12, read: 40, failed: 0, awaitingReader: 0, alreadyThere: 3, discarded: 1, proposed: { PROJECT: 2 }, unplaced: 1,
     warnings: [{ code: 'NO_LOCAL_MODEL', message: 'No hay modelo local: solo proponen las reglas.' }] };
   const replies: Record<string, unknown> = {
     '/proposals': { groups: [{ kind: 'PROJECT', confidence: 'HIGH', proposals: [item('a', 'Factura 12'), item('b', 'Acta 3')] }] },

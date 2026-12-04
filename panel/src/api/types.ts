@@ -1873,7 +1873,7 @@ export interface components {
              */
             channel: "COMMAND" | "PANEL";
         };
-        /** @description uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista de proyectos por terminada; sin ella no se clasifica. */
+        /** @description uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; read: leídos; failed: no se pudieron leer; awaitingReader: escaneos que esperan al lector OCR (dentro de reading si hay lector); alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista de proyectos por terminada; sin ella no se clasifica. */
         IntakeBatchView: {
             /** Format: uuid */
             id: string;
@@ -1891,6 +1891,12 @@ export interface components {
             reading: number;
             /** Format: int32 */
             pending: number;
+            /** Format: int32 */
+            read: number;
+            /** Format: int32 */
+            failed: number;
+            /** Format: int32 */
+            awaitingReader: number;
             /** Format: int32 */
             alreadyThere: number;
             /** Format: int32 */

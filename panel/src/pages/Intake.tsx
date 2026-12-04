@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, intake, type S } from '../api/client';
 import { IntakeClose } from '../components/IntakeClose';
 import { IntakeCandidates, type Step } from '../components/IntakeCandidates';
@@ -17,6 +17,17 @@ const steps = (t: ProjectTerms) => [`1. Lista de ${t.many}`, `2. ${t.Many}`, '3.
 const NONE: S['ProjectView'][] = [];
 
 const batchInUrl = () => new URLSearchParams(location.search).get('lote') ?? undefined;
+
+export const REFRESH_MS = 10_000;
+
+/** While uploading or reading, the batch alone is asked again: the candidate list keeps its selection and page. */
+function useRefreshWhileReading(state: string | undefined, reload: () => void) {
+  useEffect(() => {
+    if (state !== 'OPEN' && state !== 'READING') return;
+    const timer = setInterval(reload, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [state, reload]);
+}
 
 function StepBody({ step, ...props }: Step & { step: number }) {
   const t = useProjectTerms();
@@ -41,6 +52,7 @@ function Batch({ companyId, batchId, onClosed }: { companyId: string; batchId: s
   const batch = useLoad(() => intake.batch(companyId, batchId), [companyId, batchId]);
   const projects = useLoad(() => api.projects(companyId), [companyId]);
   const [step, setStep] = useState(0);
+  useRefreshWhileReading(batch.data?.state, batch.reload);
   const changed = () => { batch.reload(); projects.reload(); };
   const closeBatch = () => { changed(); onClosed(); };
   const props = { companyId, batchId, projects: projects.data ?? NONE, onChanged: changed, batch: batch.data };

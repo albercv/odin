@@ -54,7 +54,8 @@ class IntakeControllerTest extends WebTestSupport {
                 .andExpect(jsonPath("$.document.id").value(known));
         mvc.perform(get(batch).cookie(admin)).andExpect(jsonPath("$.uploaded").value(1))
                 .andExpect(jsonPath("$.pending").value(1)).andExpect(jsonPath("$.alreadyThere").value(1))
-                .andExpect(jsonPath("$.discarded").value(0))
+                .andExpect(jsonPath("$.discarded").value(0)).andExpect(jsonPath("$.read").value(0))
+                .andExpect(jsonPath("$.failed").value(0)).andExpect(jsonPath("$.awaitingReader").value(0))
                 // la prueba tiene lector pero no modelo local
                 .andExpect(jsonPath("$.warnings", hasSize(1))).andExpect(jsonPath("$.warnings[0].code").value("NO_LOCAL_MODEL"));
         String digest = w.docs.all().stream().filter(d -> d.companyId().equals(company)).findFirst().orElseThrow()
