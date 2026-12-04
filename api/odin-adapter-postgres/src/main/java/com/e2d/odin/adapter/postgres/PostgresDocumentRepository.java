@@ -276,16 +276,25 @@ public class PostgresDocumentRepository implements DocumentRepository {
                 Map.of("ids", ids.stream().map(DocumentId::value).toList()));
     }
 
-    /** Pendiente y sin la fila que deja la clasificación (V37). */
-    private static final String LATE = """
-            AND d.intake_pending
-            AND NOT EXISTS (SELECT 1 FROM intake_classified_document c WHERE c.document_id = d.id)""";
+    /** Sin la fila que deja la clasificación (V37). */
+    private static final String WITHOUT_ROW =
+            " AND NOT EXISTS (SELECT 1 FROM intake_classified_document c WHERE c.document_id = d.id)";
+
+    /** Pendiente y sin fila. */
+    private static final String LATE = "AND d.intake_pending" + WITHOUT_ROW;
 
     @Override
     public List<IntakeDocument> intakeLateDocuments(CompanyId companyId, IntakeBatchId batchId, long afterSeq,
             int limit) {
         return readyDocuments(companyId, batchId, LATE + " AND d.seq > :after", "LIMIT :limit",
                 Map.of("after", afterSeq, "limit", limit));
+    }
+
+    @Override
+    public List<IntakeDocument> intakePlacedWithoutRow(CompanyId companyId, IntakeBatchId batchId, long afterSeq,
+            int limit) {
+        return readyDocuments(companyId, batchId, "AND NOT d.intake_pending" + WITHOUT_ROW + " AND d.seq > :after",
+                "LIMIT :limit", Map.of("after", afterSeq, "limit", limit));
     }
 
     /** Con páginas, como el JOIN de {@link #readyDocuments}: un documento sin páginas no saldría nunca de tardío. */

@@ -300,6 +300,13 @@ public class InMemoryDocumentRepository implements DocumentRepository {
         return (int) readyDocuments(companyId, batchId).filter(d -> !classified.test(d.id())).count();
     }
 
+    @Override
+    public List<IntakeDocument> intakePlacedWithoutRow(CompanyId companyId, IntakeBatchId batchId, long afterSeq,
+            int limit) {
+        return counted(readDocuments(companyId, batchId).filter(d -> !get(d.id()).orElseThrow().intakePending()
+                && !classified.test(d.id()) && d.seq() > afterSeq).limit(limit).toList());
+    }
+
     /** Los documentos cuyo texto se ha leído para clasificar, en orden y con repeticiones. */
     public final List<DocumentId> textsRead = new ArrayList<>();
 

@@ -109,6 +109,12 @@ public interface DocumentRepository {
     /** Cuántos documentos tardíos tiene el lote: los que {@link #intakeLateDocuments} acabaría devolviendo. */
     int intakeLateCount(CompanyId companyId, IntakeBatchId batchId);
 
+    /**
+     * Una tanda de los documentos ya colocados del lote sin la fila de la clasificación (encargo 39): READY, sin retirar
+     * y no pendientes, con su texto. Son los de un lote clasificado antes de que hubiera filas (V37).
+     */
+    List<IntakeDocument> intakePlacedWithoutRow(CompanyId companyId, IntakeBatchId batchId, long afterSeq, int limit);
+
     /** Los documentos del lote aún pendientes y sin retirar, en cualquier estado (también los que fallaron al leerse). */
     List<Document> intakePendingDocuments(CompanyId companyId, IntakeBatchId batchId);
 

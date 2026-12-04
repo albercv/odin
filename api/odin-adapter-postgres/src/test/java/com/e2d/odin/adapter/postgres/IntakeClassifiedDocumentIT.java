@@ -128,4 +128,34 @@ class IntakeClassifiedDocumentIT extends AbstractPostgresIT {
         assertThat(docs.intakeLateCount(newCompany(), batch.id())).isZero();
         assertThat(docs.intakeLateDocuments(newCompany(), batch.id(), 0, 10)).isEmpty();
     }
+
+    /** Un lote clasificado antes de V37: sus colocados se leen por tandas y su fila entra en el grupo de su proyecto. */
+    @Test
+    void placedDocumentsWithoutARowAreReadInPagesAndTheirRowJoinsTheirProject() {
+        Document first = read("Colocado", "uno");
+        Document second = read("Otro colocado", "dos");
+        Document withRow = read("Colocado con fila", "tres");
+        Document gone = read("Retirado", "cuatro");
+        read("Pendiente", "cinco");
+        for (Document d : List.of(first, second, withRow, gone)) {
+            docs.confirmIntake(company, d.id(), Optional.of(olmo), user, NOW);
+        }
+        docs.markWithdrawal(gone.withWithdrawal(Optional.of(NOW), Optional.of(user)));
+        save(row(withRow, Optional.of(""), Optional.empty(), "tres"));
+
+        List<IntakeDocument> page = docs.intakePlacedWithoutRow(company, batch.id(), 0, 1);
+        assertThat(page).extracting(IntakeDocument::id).containsExactly(first.id());
+        assertThat(page.getFirst().text()).isEqualTo("uno");
+        assertThat(docs.intakePlacedWithoutRow(company, batch.id(), page.getFirst().seq(), 10))
+                .extracting(IntakeDocument::id).containsExactly(second.id());
+        assertThat(docs.intakePlacedWithoutRow(newCompany(), batch.id(), 0, 10)).isEmpty();
+
+        save(row(first, Optional.of(""), Optional.empty(), "uno"));
+        assertThat(intake.classifiedGroup(company, batch.id(), olmo.value().toString()))
+                .extracting(ClassifiedDocument::id, ClassifiedDocument::pending)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(first.id(), false),
+                        org.assertj.core.groups.Tuple.tuple(withRow.id(), false));
+        assertThat(docs.intakePlacedWithoutRow(company, batch.id(), 0, 10)).extracting(IntakeDocument::id)
+                .containsExactly(second.id());
+    }
 }

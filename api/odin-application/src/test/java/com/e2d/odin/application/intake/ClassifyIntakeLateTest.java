@@ -248,6 +248,70 @@ class ClassifyIntakeLateTest {
         });
     }
 
+    /** Un lote clasificado antes de V37: ya en revisión y sin ninguna fila. */
+    private void classifiedBeforeRowsExisted() {
+        intake.save(batch.finishReading());
+    }
+
+    @Test
+    void aLateScanInABatchClassifiedBeforeRowsExistedIsProposedSameAsScanOfItsPlacedOriginal() {
+        Document original = read("olmo/acta.pdf", HEADER + "\n" + BODY);
+        place(original);
+        Document scan = unreadScan("olmo/acta-escaneada.pdf");
+        classifiedBeforeRowsExisted();
+        int writes = intake.writes;
+        classify();
+        assertThat(intake.writes).isEqualTo(writes); // sin tardíos no se escribe nada
+        assertThat(intake.classifiedRows()).isEmpty();
+
+        readerReads(scan, HEADER + "\n" + BODY);
+        classify();
+
+        assertThat(proposals(ProposalKind.SAME_AS_SCAN)).singleElement().satisfies(p -> {
+            assertThat(p.documentId()).isEqualTo(scan.id());
+            assertThat(p.targetDocumentId()).contains(original.id());
+        });
+        assertThat(intake.proposals(company, batch.id())).extracting(IntakeProposal::documentId)
+                .doesNotContain(original.id());
+        assertThat(intake.classifiedRows()).extracting(ClassifiedDocument::id)
+                .containsExactlyInAnyOrder(original.id(), scan.id());
+    }
+
+    @Test
+    void aLateDocumentInABatchClassifiedBeforeRowsExistedLinksToItsPlacedCaseCard() {
+        Document card = read("olmo/ficha.pdf", CARD);
+        place(card);
+        Document scan = unreadScan("olmo/correo-escaneado.pdf");
+        classifiedBeforeRowsExisted();
+
+        readerReads(scan, HEADER + "\nVer el Caso 2024-342 abierto.");
+        classify();
+
+        assertThat(proposals(ProposalKind.CASE_LINK)).singleElement().satisfies(p -> {
+            assertThat(p.documentId()).isEqualTo(scan.id());
+            assertThat(p.targetDocumentId()).contains(card.id());
+        });
+    }
+
+    @Test
+    void thePlacedDocumentsOfABatchClassifiedBeforeRowsExistedGetTheirRowOnlyOnce() {
+        Document original = read("olmo/acta.pdf", HEADER + "\n" + BODY);
+        place(original);
+        Document scan = unreadScan("olmo/acta-escaneada.pdf");
+        Document note = unreadScan("sueltos/nota.pdf");
+        classifiedBeforeRowsExisted();
+        readerReads(scan, HEADER + "\n" + BODY);
+        classify();
+        docs.textsRead.clear();
+
+        readerReads(note, "Nota suelta sin comunidad");
+        classify();
+
+        assertThat(docs.textsRead).containsOnly(note.id());
+        assertThat(intake.classifiedRows()).extracting(ClassifiedDocument::id)
+                .containsExactlyInAnyOrder(original.id(), scan.id(), note.id());
+    }
+
     @Test
     void aFailingLatePassMarksTheInReviewBatchFailedAndRetryClassifiesIt() {
         read("olmo/acta.pdf", HEADER + "\n" + BODY);

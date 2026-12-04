@@ -235,6 +235,7 @@ public class ClassifyIntake {
         }
         intake.save(batch.get().startClassification(clock.instant()));
         Run run = start(batch.get(), readerBusy(seen));
+        rowsForPlaced(run);
         List<ClassifiedDocument> late = proposeLate(run, total);
         Map<String, List<ClassifiedDocument>> groups = new HashMap<>();
         checkLinks(run, casesToCheck(run, late, groups));
@@ -245,6 +246,19 @@ public class ClassifyIntake {
 
     private Optional<IntakeBatch> inReview(IntakeBatch batch) {
         return intake.find(batch.companyId(), batch.id()).filter(b -> b.state() == IntakeState.IN_REVIEW);
+    }
+
+    /**
+     * Un lote clasificado antes de V37 no tiene filas: sus colocados reciben la suya, sin propuestas, para que un tardío
+     * se empareje con su original o enlace con su ficha. Antes que los tardíos: si se corta, el reintento la completa.
+     * Su grupo es el de sus propuestas, como el de una fila de la primera pasada colocada después; classifiedGroup lo
+     * cambia por su proyecto, y uno de toda la empresa se queda en él.
+     */
+    private void rowsForPlaced(Run run) {
+        forEachPage(after -> documents.intakePlacedWithoutRow(run.company(), run.batch.id(), after, pageSize), page -> {
+            page.forEach(d -> remember(run, d));
+            save(run, Map.of());
+        });
     }
 
     /** Las propuestas, tipos y filas de los tardíos, por tandas, como en la primera pasada. Devuelve sus filas. */
@@ -338,14 +352,20 @@ public class ClassifyIntake {
     /** Recorre los documentos por tandas, en orden de llegada, y cuenta los hechos de la etapa. */
     private void forEachPage(Run run, Stage stage, int total, LongFunction<List<IntakeDocument>> pages,
             Consumer<List<IntakeDocument>> action) {
+        int[] done = {0};
+        progress.advance(run.batch.id(), stage, done[0], total, clock.instant());
+        forEachPage(pages, page -> {
+            action.accept(page);
+            done[0] += page.size();
+            progress.advance(run.batch.id(), stage, done[0], total, clock.instant());
+        });
+    }
+
+    private static void forEachPage(LongFunction<List<IntakeDocument>> pages, Consumer<List<IntakeDocument>> action) {
         long after = 0;
-        int done = 0;
-        progress.advance(run.batch.id(), stage, done, total, clock.instant());
         List<IntakeDocument> page = pages.apply(after);
         while (!page.isEmpty()) {
             action.accept(page);
-            done += page.size();
-            progress.advance(run.batch.id(), stage, done, total, clock.instant());
             after = page.get(page.size() - 1).seq();
             page = pages.apply(after);
         }
