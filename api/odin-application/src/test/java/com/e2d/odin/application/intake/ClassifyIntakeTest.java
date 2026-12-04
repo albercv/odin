@@ -484,7 +484,8 @@ class ClassifyIntakeTest {
     void theBatchStaysInReadingWhileAnyDocumentIsStillBeingRead() {
         confirmed(OLMO, olmoId);
         pending("a/uno.pdf", OLMO_TEXT);
-        pending(batch, "a/escaneo.pdf", "", "stub", DocumentStatus.PENDING_READER);
+        // encargo 39: con la lista terminada, un escaneo sin texto ya no detiene el lote; lo demás que se lee, sí
+        pending(batch, "a/texto.pdf", "", "stub", DocumentStatus.PROCESSING);
 
         classify(false).execute();
 

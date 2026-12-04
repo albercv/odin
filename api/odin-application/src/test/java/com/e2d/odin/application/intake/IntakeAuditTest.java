@@ -187,7 +187,7 @@ class IntakeAuditTest {
         audit.entries.clear();
         var list = new ListProjectCandidates(intake, docs);
 
-        new CloseProjectList(intake, docs, list, installation, clock, audit).execute(admin, company, batch.id());
+        new CloseProjectList(intake, docs, list, installation, clock, audit).execute(admin, company, batch.id(), false);
 
         assertThat(only(AuditAction.INTAKE_PROJECT_LIST_CLOSED).target()).contains(batchTarget());
     }

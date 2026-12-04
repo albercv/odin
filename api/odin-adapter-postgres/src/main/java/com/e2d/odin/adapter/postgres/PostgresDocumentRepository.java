@@ -242,7 +242,8 @@ public class PostgresDocumentRepository implements DocumentRepository {
                        count(*) FILTER (WHERE withdrawn_at IS NULL
                            AND status IN ('RECEIVED', 'PROCESSING', 'PENDING_READER', 'READER_PROCESSING')) AS reading,
                        count(*) FILTER (WHERE withdrawn_at IS NULL AND intake_pending) AS pending,
-                       count(*) FILTER (WHERE withdrawn_at IS NULL AND status = 'PENDING_READER') AS awaiting_reader,
+                       count(*) FILTER (WHERE withdrawn_at IS NULL
+                           AND status IN ('PENDING_READER', 'READER_PROCESSING')) AS awaiting_reader,
                        count(*) FILTER (WHERE withdrawn_at IS NULL AND status = 'READY') AS read,
                        count(*) FILTER (WHERE withdrawn_at IS NULL AND status = 'FAILED') AS failed
                 FROM document WHERE company_id = :company AND intake_batch_id = :batch""")

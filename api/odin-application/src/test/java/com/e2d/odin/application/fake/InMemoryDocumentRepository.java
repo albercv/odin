@@ -259,7 +259,8 @@ public class InMemoryDocumentRepository implements DocumentRepository {
         long reading = mine.stream().filter(d -> Set.of(DocumentStatus.RECEIVED, DocumentStatus.PROCESSING,
                 DocumentStatus.PENDING_READER, DocumentStatus.READER_PROCESSING).contains(d.status())).count();
         return new IntakeCounts(mine.size(), (int) reading, (int) mine.stream().filter(Document::intakePending).count(),
-                countWith(mine, DocumentStatus.PENDING_READER), countWith(mine, DocumentStatus.READY),
+                countWith(mine, DocumentStatus.PENDING_READER) + countWith(mine, DocumentStatus.READER_PROCESSING),
+                countWith(mine, DocumentStatus.READY),
                 countWith(mine, DocumentStatus.FAILED));
     }
 

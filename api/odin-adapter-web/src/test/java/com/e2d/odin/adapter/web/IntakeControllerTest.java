@@ -492,6 +492,21 @@ class IntakeControllerTest extends WebTestSupport {
         mvc.perform(post(batch + "/project-candidates/discover").cookie(admin)).andExpect(status().isConflict());
     }
 
+    /** Encargo 39: «Clasificar sin esperar a los escaneos» es «Lista terminada» con withoutScans. */
+    @Test
+    void theProjectListIsClosedWithoutWaitingForScansOnlyWhenAsked() throws Exception {
+        var scan = uploaded("escaneo");
+        w.docs.save(scan.awaitReader());
+        mvc.perform(post(batch + "/close-upload").cookie(admin)).andExpect(status().isOk());
+        String close = batch + "/project-list/close";
+
+        mvc.perform(post(close).cookie(admin)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Aún se está leyendo 1 documento"));
+        mvc.perform(post(close).param("withoutScans", "true").cookie(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("READING")).andExpect(jsonPath("$.projectListClosedAt").exists())
+                .andExpect(jsonPath("$.reading").value(0)).andExpect(jsonPath("$.awaitingReader").value(1));
+    }
+
     @Test
     void closingTheProjectListIsRefusedToAnotherCompanyAdminAndToAWorker() throws Exception {
         mvc.perform(post(batch + "/close-upload").cookie(admin)).andExpect(status().isOk());

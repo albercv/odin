@@ -170,8 +170,10 @@ class IntakeUploadIT extends AbstractPostgresIT {
         docs.markWithdrawal(gone.withWithdrawal(Optional.of(NOW), Optional.of(user)));
         docs.save(pendingDocument(batch, "a/escaneo.pdf").awaitReader());
         docs.save(pendingDocument(batch, "a/roto.pdf").markFailed("x"));
+        docs.save(pendingDocument(batch, "a/leyendose.pdf").awaitReader().startReading(NOW));
 
-        assertThat(docs.intakeCounts(company, batch.id())).isEqualTo(new IntakeCounts(4, 2, 4, 1, 1, 1));
+        // encargo 39: los escaneos sin texto son los que esperan al lector y los que está leyendo
+        assertThat(docs.intakeCounts(company, batch.id())).isEqualTo(new IntakeCounts(5, 3, 5, 2, 1, 1));
     }
 
     private final UploadDocument upload = new UploadDocument(docs, orgs, new InMemoryOriginalFileStore(),

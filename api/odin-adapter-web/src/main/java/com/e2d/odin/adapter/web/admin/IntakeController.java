@@ -197,11 +197,15 @@ public class IntakeController {
                 new IntakeBatchId(batchId), given.stream().map(IntakeController::decision).toList()));
     }
 
-    /** «Lista terminada»: 409 con lo que falta (documentos por leer o candidatos por decidir). */
+    /**
+     * «Lista terminada»: 409 con lo que falta (documentos por leer o candidatos por decidir). Con withoutScans,
+     * «Clasificar sin esperar a los escaneos»: los escaneos sin texto no cuentan y se clasifican cuando se lean.
+     */
     @PostMapping(BATCHES + "/{batchId}/project-list/close")
     public Responses.IntakeBatchView closeProjectList(@RequestAttribute(CurrentActor.ATTRIBUTE) Actor actor,
-            @PathVariable UUID companyId, @PathVariable UUID batchId) {
-        closeProjectList.execute(actor, new CompanyId(companyId), new IntakeBatchId(batchId));
+            @PathVariable UUID companyId, @PathVariable UUID batchId,
+            @RequestParam(defaultValue = "false") boolean withoutScans) {
+        closeProjectList.execute(actor, new CompanyId(companyId), new IntakeBatchId(batchId), withoutScans);
         return get(actor, companyId, batchId);
     }
 

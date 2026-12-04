@@ -1889,7 +1889,7 @@ export interface components {
              */
             channel: "COMMAND" | "PANEL";
         };
-        /** @description uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; read: leídos; failed: no se pudieron leer; awaitingReader: escaneos que esperan al lector OCR (dentro de reading si hay lector); alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista de proyectos por terminada; sin ella no se clasifica. classificationStage (PROPOSALS, CASE_LINKS o DUPLICATES), classificationDone y classificationTotal (documentos, o grupos en DUPLICATES) y classificationUpdatedAt: la clasificación en curso, sin ellos si no se está clasificando. classificationFailure (OUT_OF_MEMORY, INTERRUPTED o ERROR) y classificationFailedAt: la clasificación falló y no sigue hasta reintentarla. */
+        /** @description uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; read: leídos; failed: no se pudieron leer; awaitingReader: escaneos sin texto, que esperan al lector OCR o los está leyendo (dentro de reading si hay lector y la lista de proyectos no está terminada); alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista de proyectos por terminada; sin ella no se clasifica. classificationStage (PROPOSALS, CASE_LINKS o DUPLICATES), classificationDone y classificationTotal (documentos, o grupos en DUPLICATES) y classificationUpdatedAt: la clasificación en curso, sin ellos si no se está clasificando. classificationFailure (OUT_OF_MEMORY, INTERRUPTED o ERROR) y classificationFailedAt: la clasificación falló y no sigue hasta reintentarla. */
         IntakeBatchView: {
             /** Format: uuid */
             id: string;
@@ -3696,7 +3696,9 @@ export interface operations {
     };
     closeProjectList: {
         parameters: {
-            query?: never;
+            query?: {
+                withoutScans?: boolean;
+            };
             header?: never;
             path: {
                 companyId: string;

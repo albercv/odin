@@ -155,7 +155,7 @@ public class ClassifyIntake {
     }
 
     private void classify(IntakeBatch batch) {
-        IntakeCounts counts = IntakeBatches.counts(documents, installation, batch.companyId(), batch.id());
+        IntakeCounts counts = IntakeBatches.counts(documents, installation, batch);
         if (counts.pending() == 0) {
             finish(batch); // vacío o todo retirado: no hay nada que clasificar ni que decidir
             return;
