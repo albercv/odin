@@ -250,7 +250,7 @@ public class ClassifyIntake {
                 .values().stream().toList();
         run.made.clear();
         if (!groups.isEmpty() || !types.isEmpty()) {
-            intake.saveClassification(run.company(), run.batch.id(), types, groups);
+            intake.saveClassification(run.company(), run.batch.id(), types, groups, List.of());
         }
     }
 

@@ -94,8 +94,20 @@ public interface DocumentRepository {
      */
     List<IntakeDocument> intakeReadyDocuments(CompanyId companyId, IntakeBatchId batchId, long afterSeq, int limit);
 
-    /** Los de esa lista que son documentos READY, sin retirar y aún pendientes del lote, por orden de llegada. */
+    /**
+     * Los de esa lista que son documentos READY y sin retirar del lote, pendientes o ya colocados, por orden de llegada:
+     * un escaneo tardío se compara también con un original ya confirmado.
+     */
     List<IntakeDocument> intakeReadyDocuments(CompanyId companyId, IntakeBatchId batchId, Collection<DocumentId> ids);
+
+    /**
+     * Una tanda de los documentos tardíos del lote (encargo 39): READY, sin retirar, pendientes y sin la fila de la
+     * clasificación, con su texto. Son los escaneos leídos después de clasificar o un documento reintentado.
+     */
+    List<IntakeDocument> intakeLateDocuments(CompanyId companyId, IntakeBatchId batchId, long afterSeq, int limit);
+
+    /** Cuántos documentos tardíos tiene el lote: los que {@link #intakeLateDocuments} acabaría devolviendo. */
+    int intakeLateCount(CompanyId companyId, IntakeBatchId batchId);
 
     /** Los documentos del lote aún pendientes y sin retirar, en cualquier estado (también los que fallaron al leerse). */
     List<Document> intakePendingDocuments(CompanyId companyId, IntakeBatchId batchId);

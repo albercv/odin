@@ -390,7 +390,7 @@ class IntakeControllerTest extends WebTestSupport {
     void theTrayShowsTheDocumentTypeOfEachRowAndNullWhenUnrecognised() throws Exception {
         oneProposedOneUnplaced();
         w.intake.saveClassification(company, new com.e2d.odin.domain.intake.IntakeBatchId(java.util.UUID.fromString(
-                batch.substring(batch.lastIndexOf('/') + 1))), java.util.Map.of(second.id(), "acta"), List.of());
+                batch.substring(batch.lastIndexOf('/') + 1))), java.util.Map.of(second.id(), "acta"), List.of(), List.of());
         var unrecognised = org.hamcrest.Matchers.nullValue();
 
         mvc.perform(get(batch + "/proposals").cookie(admin)).andExpect(status().isOk())

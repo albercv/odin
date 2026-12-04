@@ -57,20 +57,32 @@ public record IntakeBatch(IntakeBatchId id, CompanyId companyId, UserId startedB
         return classification.failure().isPresent();
     }
 
-    /** Empieza una pasada de la clasificación: si la siguiente aún ve la marca, esta no terminó. */
+    /**
+     * Empieza una pasada de la clasificación, en lectura o, la tardía, en revisión (encargo 39): si la siguiente aún ve
+     * la marca, esta no terminó.
+     */
     public IntakeBatch startClassification(Instant now) {
-        if (state != IntakeState.READING || classificationFailed()) {
-            throw new ConflictException("La clasificación solo empieza en un lote en lectura que no ha fallado");
+        if (!classifiable() || classificationFailed()) {
+            throw new ConflictException("La clasificación solo empieza en un lote en lectura o en revisión que no ha fallado");
         }
         return with(new ClassificationStatus(Optional.of(now), Optional.empty()));
     }
 
-    /** El lote sigue en lectura, con el fallo, y no se clasifica hasta que se reintente. */
+    /** Termina la pasada tardía: el lote sigue en revisión, sin marca. */
+    public IntakeBatch endClassification() {
+        return with(ClassificationStatus.NONE);
+    }
+
+    /** El lote sigue en su estado, con el fallo, y no se clasifica hasta que se reintente. */
     public IntakeBatch failClassification(ClassificationFailureKind kind, Instant now) {
-        if (state != IntakeState.READING) {
-            throw new ConflictException("Solo falla la clasificación de un lote en lectura");
+        if (!classifiable()) {
+            throw new ConflictException("Solo falla la clasificación de un lote en lectura o en revisión");
         }
         return with(new ClassificationStatus(Optional.empty(), Optional.of(new ClassificationFailure(kind, now))));
+    }
+
+    private boolean classifiable() {
+        return state == IntakeState.READING || state == IntakeState.IN_REVIEW;
     }
 
     public IntakeBatch retryClassification() {
@@ -85,7 +97,7 @@ public record IntakeBatch(IntakeBatchId id, CompanyId companyId, UserId startedB
                 projectListClosedBy, projectListClosedAt, status);
     }
 
-    /** La clasificación solo existe en lectura: al cambiar de estado no queda nada de ella. */
+    /** Al cambiar de estado no queda nada de la clasificación: la pasada tardía empieza de cero en revisión. */
     private IntakeBatch moveTo(IntakeState from, IntakeState to, Optional<Instant> closed,
             Optional<UserId> by) {
         if (state != from) {
