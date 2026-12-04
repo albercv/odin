@@ -56,6 +56,8 @@ Si todos los ficheros ya estaban en Odín, la orden dice **«No hay nada nuevo q
 Nadie ve un documento hasta que tú lo confirmas.
 
 1. **Lista de proyectos:** importa la lista que exporta tu programa de gestión (un nombre por línea) o busca los proyectos en los textos de los documentos ya leídos. Decide cada candidato: crearlo, unirlo a un proyecto que ya existe o rechazarlo. Cuando no quede ninguno por decidir y la lectura haya terminado, pulsa **«Lista terminada: clasificar»**. Hasta entonces Odín no propone nada. Si no confirmas ningún proyecto, no hay propuestas de proyecto y colocas los documentos a mano; el resto de propuestas sale igual. Una vez terminada, la lista ya no se cambia en esta carga.
+
+   Mientras clasifica, el panel enseña la etapa y cuántos documentos lleva. Si la clasificación falla (por ejemplo, porque a la API le falta memoria) o se corta porque la API se reinicia, el panel lo dice y ofrece **«Reintentar»**; no se repite sola. Lo ya propuesto no se duplica al reintentar.
 2. **Proyectos:** Odín agrupa los documentos por proyecto y te enseña el motivo de cada uno. Confirma el grupo entero o decide documento a documento.
 3. **Parejas:** escaneos y su copia en texto, y versiones que sustituyen a otras.
 4. **Fichas y expedientes:** documentos de casos y enlaces a sus fichas.
@@ -78,3 +80,5 @@ Una carga en revisión, abierta o cerrada con documentos sin ubicar, **no impide
 ## Cuánto tarda
 
 Subir es rápido: va del disco a Odín dentro del mismo equipo. Lo que tarda es el lector OCR en los escaneos. Medido en un Mac M3, 89 páginas escaneadas tardaron 19 minutos (unos 13 segundos por página), el 14 de noviembre de 2026. Con otro equipo, el tiempo cambia. Los documentos de texto se leen mucho más deprisa. Puedes dejar la lectura en marcha y volver al panel más tarde.
+
+Clasificar, después de «Lista terminada», tardó unos 6 minutos con 2.564 documentos leídos (unos 90 millones de caracteres): unos 2 minutos y 20 segundos por cada 1.000 documentos. Medido en un Mac M3 el 4 de diciembre de 2026, en 6 corridas (de 5 min 55 s a 6 min 15 s), con el archivo ficticio ordenado y desordenado. La memoria que necesita está en «Requisitos» del README.
