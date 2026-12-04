@@ -6463,16 +6463,22 @@
       },
       "OpenIntakeBatches" : {
         "type" : "object",
-        "description" : "Los lotes de la empresa que no están cerrados y los cerrados con documentos sin ubicar, el más reciente primero.",
+        "description" : "Los lotes de la empresa que no están cerrados y los cerrados con documentos sin ubicar, el más reciente primero. warnings: los avisos de la instalación (NO_READER, NO_LOCAL_MODEL), aunque no haya ningún lote.",
         "properties" : {
           "batches" : {
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/IntakeBatchSummary"
             }
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/IntakeWarningView"
+            }
           }
         },
-        "required" : [ "batches" ]
+        "required" : [ "batches", "warnings" ]
       },
       "IntakeProposalGroup" : {
         "type" : "object",

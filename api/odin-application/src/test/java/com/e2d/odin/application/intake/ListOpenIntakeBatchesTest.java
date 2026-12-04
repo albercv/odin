@@ -11,6 +11,8 @@ import com.e2d.odin.application.fake.InMemoryIntakeRepository;
 import com.e2d.odin.application.fake.InMemoryOrganizationRepository;
 import com.e2d.odin.application.fake.MutableClock;
 import com.e2d.odin.application.fake.SequenceIdGenerator;
+import com.e2d.odin.application.shared.InstallationSettings;
+import com.e2d.odin.application.shared.IntakeSettings;
 import com.e2d.odin.domain.document.Document;
 import com.e2d.odin.domain.document.DocumentStatus;
 import com.e2d.odin.domain.identity.Actor;
@@ -31,7 +33,8 @@ class ListOpenIntakeBatchesTest {
     private final InMemoryIntakeRepository intake = new InMemoryIntakeRepository();
     private final MutableClock clock = new MutableClock();
     private final StartIntake start = new StartIntake(intake, orgs, new SequenceIdGenerator(), clock, new InMemoryAuditLog());
-    private final ListOpenIntakeBatches list = new ListOpenIntakeBatches(intake, docs);
+    private final ListOpenIntakeBatches list = new ListOpenIntakeBatches(intake, docs, new InstallationSettings("t", true),
+            new IntakeSettings(true));
     private final CompanyId company = Fixtures.company(orgs);
     private final Actor admin = Actors.companyAdmin(company);
 
@@ -75,6 +78,15 @@ class ListOpenIntakeBatchesTest {
         docs.save(new Document(d.id(), company, Optional.empty(), "Acta", d.filename(), d.format(), d.sha256(),
                 DocumentStatus.READY, Optional.empty(), true, d.uploadedBy(), d.uploadedAt(), Optional.empty(), 0,
                 Optional.empty(), Optional.empty()).withIntake(batch.id(), "Cliente/Acta"));
+    }
+
+    @Test
+    void theWarningsAreThoseOfTheInstallationAsForOneBatch() {
+        ListOpenIntakeBatches bare = new ListOpenIntakeBatches(intake, docs, new InstallationSettings("t", false),
+                new IntakeSettings(false));
+
+        assertThat(bare.warnings()).containsExactly(IntakeWarning.NO_READER, IntakeWarning.NO_LOCAL_MODEL);
+        assertThat(list.warnings()).isEmpty();
     }
 
     @Test

@@ -13,7 +13,6 @@ import com.e2d.odin.domain.intake.IntakeState;
 import com.e2d.odin.domain.shared.CompanyId;
 import com.e2d.odin.application.shared.InstallationSettings;
 import com.e2d.odin.application.shared.IntakeSettings;
-import java.util.ArrayList;
 import com.e2d.odin.domain.intake.ProposalKind;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -55,13 +54,7 @@ public class GetIntakeBatch {
     }
 
     private List<IntakeWarning> warnings(IntakeBatch batch, IntakeCounts counts) {
-        List<IntakeWarning> warnings = new ArrayList<>();
-        if (!installation.scannedDocumentsSupported()) {
-            warnings.add(IntakeWarning.NO_READER);
-        }
-        if (!settings.localModelConfigured()) {
-            warnings.add(IntakeWarning.NO_LOCAL_MODEL);
-        }
+        List<IntakeWarning> warnings = IntakeBatches.installationWarnings(installation, settings);
         if (installation.scannedDocumentsSupported() && counts.awaitingReader() > 0
                 && readerAvailability.notResponding()) {
             warnings.add(IntakeWarning.READER_NOT_RESPONDING);

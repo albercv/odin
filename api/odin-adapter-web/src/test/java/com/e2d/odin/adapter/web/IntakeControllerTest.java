@@ -84,7 +84,10 @@ class IntakeControllerTest extends WebTestSupport {
         CompanyId empty = newCompany();
         mvc.perform(get("/v1/admin/companies/" + empty.value() + "/intake-batches")
                 .cookie(adminCookie(Role.COMPANY_ADMIN, Optional.of(empty)))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.batches", hasSize(0)));
+                .andExpect(jsonPath("$.batches", hasSize(0)))
+                // los avisos de la instalación salen aunque no haya lote: la prueba tiene lector pero no modelo local
+                .andExpect(jsonPath("$.warnings", hasSize(1))).andExpect(jsonPath("$.warnings[0].code").value("NO_LOCAL_MODEL"))
+                .andExpect(jsonPath("$.warnings[0].message").value("No hay modelo local: solo se propondrá con las reglas"));
     }
 
     @Test

@@ -698,10 +698,13 @@ public final class Responses {
         }
     }
 
-    @Schema(description = "Los lotes de la empresa que no están cerrados y los cerrados con documentos sin ubicar, el más reciente primero.")
-    public record OpenIntakeBatches(List<IntakeBatchSummary> batches) {
-        public static OpenIntakeBatches from(List<com.e2d.odin.domain.intake.IntakeBatch> batches) {
-            return new OpenIntakeBatches(batches.stream().map(IntakeBatchSummary::from).toList());
+    @Schema(description = "Los lotes de la empresa que no están cerrados y los cerrados con documentos sin ubicar, el más reciente primero. "
+            + "warnings: los avisos de la instalación (NO_READER, NO_LOCAL_MODEL), aunque no haya ningún lote.")
+    public record OpenIntakeBatches(List<IntakeBatchSummary> batches, List<IntakeWarningView> warnings) {
+        public static OpenIntakeBatches from(List<com.e2d.odin.domain.intake.IntakeBatch> batches,
+                List<com.e2d.odin.application.intake.IntakeWarning> warnings) {
+            return new OpenIntakeBatches(batches.stream().map(IntakeBatchSummary::from).toList(),
+                    warnings.stream().map(IntakeWarningView::from).toList());
         }
     }
 

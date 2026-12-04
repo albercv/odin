@@ -4,6 +4,7 @@ import com.e2d.odin.application.port.DocumentRepository;
 import com.e2d.odin.application.port.IntakeRepository;
 import com.e2d.odin.application.shared.AccessPolicy;
 import com.e2d.odin.application.shared.InstallationSettings;
+import com.e2d.odin.application.shared.IntakeSettings;
 import com.e2d.odin.domain.document.Document;
 import com.e2d.odin.domain.identity.Actor;
 import com.e2d.odin.domain.intake.IntakeBatch;
@@ -15,6 +16,8 @@ import com.e2d.odin.domain.shared.CompanyId;
 import com.e2d.odin.domain.shared.ConflictException;
 import com.e2d.odin.domain.shared.NotFoundException;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Lo común de los casos de uso del lote: el administrador de la empresa y un lote que es de esa empresa. */
 final class IntakeBatches {
@@ -46,6 +49,18 @@ final class IntakeBatches {
     static IntakeCounts counts(DocumentRepository documents, InstallationSettings installation, IntakeBatch batch) {
         IntakeCounts counts = documents.intakeCounts(batch.companyId(), batch.id());
         return installation.scannedDocumentsSupported() && !batch.projectListClosed() ? counts : counts.withoutReader();
+    }
+
+    /** Los avisos que dependen solo de la instalación: valen para cualquier lote y para la lista, aunque no haya ninguno. */
+    static List<IntakeWarning> installationWarnings(InstallationSettings installation, IntakeSettings settings) {
+        List<IntakeWarning> warnings = new ArrayList<>();
+        if (!installation.scannedDocumentsSupported()) {
+            warnings.add(IntakeWarning.NO_READER);
+        }
+        if (!settings.localModelConfigured()) {
+            warnings.add(IntakeWarning.NO_LOCAL_MODEL);
+        }
+        return warnings;
     }
 
     /** Sin documentos pendientes ni propuestas por decidir, el lote en revisión se cierra. Uno ya cerrado se deja como está. */

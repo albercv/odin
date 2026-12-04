@@ -948,8 +948,9 @@ public class UseCaseConfiguration {
     }
 
     @Bean
-    ListOpenIntakeBatches listOpenIntakeBatches(IntakeRepository intake, DocumentRepository documents) {
-        return new ListOpenIntakeBatches(intake, documents);
+    ListOpenIntakeBatches listOpenIntakeBatches(IntakeRepository intake, DocumentRepository documents,
+            InstallationSettings installationSettings, IntakeSettings intakeSettings) {
+        return new ListOpenIntakeBatches(intake, documents, installationSettings, intakeSettings);
     }
 
     @Bean
