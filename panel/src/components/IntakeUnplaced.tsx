@@ -40,7 +40,7 @@ function UnplacedRow({ doc, original, projects, place, discard }: RowProps) {
 }
 
 /** Documents with no proposal: the admin places them or discards them. */
-export function IntakeUnplaced({ companyId, batchId, projects, onChanged }: Step) {
+export function IntakeUnplaced({ companyId, batchId, projects, onChanged, batch }: Step) {
   const list = useLoad(() => intake.unplaced(companyId, batchId), [companyId, batchId]);
   const { error, act } = useAction();
   const confirm = useConfirm();
@@ -54,6 +54,7 @@ export function IntakeUnplaced({ companyId, batchId, projects, onChanged }: Step
     <Section title="Sin ubicar" description={`Documentos sin propuesta de ${t.one}. Colócalos en ${t.aOne}, deja que los vea toda la empresa o descártalos.`}>
       <div className={styles.body}>
         <Notice message={list.error ?? error} />
+        {batch?.state === 'READING' && <p>{`Aún no hay propuestas: el lote se clasifica cuando termines la lista de ${t.many} y acabe la lectura. Hasta entonces salen aquí todos los documentos.`}</p>}
         {list.data && docs.length === 0 && <p>No queda ningún documento sin ubicar.</p>}
         <ul className={styles.items}>
           {docs.map((d) => <UnplacedRow key={d.id} doc={d} original={intakeOriginalUrl(companyId, batchId, d.id)} projects={projects} place={(p) => run(() => intake.place(companyId, batchId, d.id, p))} discard={() => discard(d)} />)}
