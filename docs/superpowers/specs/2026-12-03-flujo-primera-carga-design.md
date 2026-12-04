@@ -55,9 +55,11 @@
    - El bloque de progreso y fallo de la clasificación (encargo 37) sale también en revisión, para la pasada tardía.
    - **«Sin ubicar» con el lote en lectura:** «Aún no hay propuestas: el lote se clasifica cuando termines la lista de proyectos y acabe la lectura. Hasta entonces salen aquí todos los documentos.».
 7. **`make primera-carga`:** el lote se abre después del «sí». Con «n» no se crea nada.
-8. **PDFBox:**
-   - Solo el registrador que emite «Using fallback font …» sube a ERROR. El nombre se toma de una línea real del registro.
-   - `org.apache.pdfbox` no se toca y ningún error se oculta.
+8. **PDFBox:** un TurboFilter de logback en `odin-bootstrap` (`FallbackFontLogFilter`).
+   - Deja pasar la primera vez cada mensaje distinto que empieza por «Using fallback font» y corta sus repeticiones.
+   - Guarda como mucho 1.000 mensajes distintos. Pasado ese número, los nuevos salen sin recordarlos.
+   - No toca ningún otro mensaje ni nivel. Solo actúa sobre avisos (WARN): ningún error se oculta.
+   - `logback-spring.xml` incluye la consola de Spring Boot (`defaults.xml` y `console-appender.xml`) y el filtro. No incluye `base.xml`, que además escribe `spring.log` en el directorio temporal.
 
 ## Efectos que se dicen en el informe
 
