@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, intake, type S } from '../api/client';
 import { IntakeClose } from '../components/IntakeClose';
 import { IntakeCandidates, type Step } from '../components/IntakeCandidates';
+import { IntakeClassification } from '../components/IntakeClassification';
 import { IntakeGroups } from '../components/IntakeGroups';
 import { IntakeSummary } from '../components/IntakeSummary';
 import { IntakeUnplaced } from '../components/IntakeUnplaced';
@@ -48,18 +49,22 @@ function StepBody({ step, ...props }: Step & { step: number }) {
     description={`Documentos de caso y enlaces a las fichas de caso. Solo se confirman cuando sus ${t.many} ya están ${t.agree('confirmados', 'confirmadas')}.`} />;
 }
 
-function Batch({ companyId, batchId, onClosed }: { companyId: string; batchId: string; onClosed: () => void }) {
+type BatchProps = { companyId: string; batchId: string; scannedDocumentsSupported: boolean; onClosed: () => void };
+
+function Batch({ companyId, batchId, scannedDocumentsSupported, onClosed }: BatchProps) {
   const batch = useLoad(() => intake.batch(companyId, batchId), [companyId, batchId]);
   const projects = useLoad(() => api.projects(companyId), [companyId]);
   const [step, setStep] = useState(0);
   useRefreshWhileReading(batch.data?.state, batch.reload);
   const changed = () => { batch.reload(); projects.reload(); };
   const closeBatch = () => { changed(); onClosed(); };
-  const props = { companyId, batchId, projects: projects.data ?? NONE, onChanged: changed, batch: batch.data };
+  const props = { companyId, batchId, projects: projects.data ?? NONE, onChanged: changed, batch: batch.data, scannedDocumentsSupported };
+  const state = batch.data?.state;
   return (
     <>
       <Notice message={batch.error ?? projects.error} />
       {batch.data && <IntakeSummary batch={batch.data} />}
+      {batch.data && (state === 'READING' || state === 'IN_REVIEW') && <IntakeClassification companyId={companyId} batch={batch.data} onRetried={batch.reload} />}
       {batch.data?.state === 'IN_REVIEW' && <IntakeClose companyId={companyId} batch={batch.data} onClosed={closeBatch} />}
       {batch.data?.state === 'CLOSED' ? <IntakeUnplaced {...props} /> : <Steps step={step} setStep={setStep} {...props} />}
     </>
@@ -93,7 +98,7 @@ function BatchPicker({ batches, value, onChange }: { batches: S['IntakeBatchSumm
 const DESCRIPTION = 'Confirma cómo se ordena el archivo de un cliente nuevo. Nadie ve un documento hasta que lo confirmas.';
 
 /** `?lote=<id>` is a deep link to one batch; otherwise the most recent batch not closed. The panel never creates batches: the command does. */
-export function Intake({ companyId }: { companyId: string }) {
+export function Intake({ companyId, scannedDocumentsSupported = false }: { companyId: string; scannedDocumentsSupported?: boolean }) {
   const linked = batchInUrl();
   const open = useLoad(() => (linked ? Promise.resolve(undefined) : intake.open(companyId)), [companyId, linked]);
   const [chosen, setChosen] = useState<string>();
@@ -104,7 +109,7 @@ export function Intake({ companyId }: { companyId: string }) {
       <PageHeader title="Primera carga" description={DESCRIPTION} />
       <Notice message={open.error} />
       {!linked && batches.length > 1 && <BatchPicker batches={batches} value={batchId} onChange={setChosen} />}
-      {batchId && <Batch key={batchId} companyId={companyId} batchId={batchId} onClosed={open.reload} />}
+      {batchId && <Batch key={batchId} companyId={companyId} batchId={batchId} scannedDocumentsSupported={scannedDocumentsSupported} onClosed={open.reload} />}
       {!linked && open.data?.batches.length === 0 && <EmptyState title="No hay ninguna primera carga en curso: se empieza con la orden de la guía" />}
     </div>
   );

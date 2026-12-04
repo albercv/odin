@@ -70,6 +70,18 @@ public class InMemoryDocumentRepository implements DocumentRepository {
         return Optional.ofNullable(documents.get(id));
     }
 
+    /** El orden de llegada de un documento, como {@code seq}: el de la primera vez que se guardó. */
+    public long seqOf(DocumentId id) {
+        return List.copyOf(documents.keySet()).indexOf(id) + 1L;
+    }
+
+    private java.util.function.Predicate<DocumentId> classified = id -> false;
+
+    /** Quien guarda las filas de la clasificación dice qué documentos la tienen, para los tardíos (V37). */
+    public void useClassified(java.util.function.Predicate<DocumentId> predicate) {
+        classified = predicate;
+    }
+
     /** Quien guarda los temas de los documentos dice cuáles están activos, para el filtro por tema. */
     public void useActiveTopics(BiPredicate<DocumentId, TopicId> predicate) {
         activeTopic = predicate;
@@ -247,7 +259,8 @@ public class InMemoryDocumentRepository implements DocumentRepository {
         long reading = mine.stream().filter(d -> Set.of(DocumentStatus.RECEIVED, DocumentStatus.PROCESSING,
                 DocumentStatus.PENDING_READER, DocumentStatus.READER_PROCESSING).contains(d.status())).count();
         return new IntakeCounts(mine.size(), (int) reading, (int) mine.stream().filter(Document::intakePending).count(),
-                countWith(mine, DocumentStatus.PENDING_READER), countWith(mine, DocumentStatus.READY),
+                countWith(mine, DocumentStatus.PENDING_READER) + countWith(mine, DocumentStatus.READER_PROCESSING),
+                countWith(mine, DocumentStatus.READY),
                 countWith(mine, DocumentStatus.FAILED));
     }
 
@@ -256,22 +269,68 @@ public class InMemoryDocumentRepository implements DocumentRepository {
     }
 
     @Override
-    public List<String> intakeTexts(CompanyId companyId, IntakeBatchId batchId) {
-        return documents.values().stream().filter(d -> d.companyId().equals(companyId)
-                && d.intakeBatchId().equals(Optional.of(batchId)) && !d.withdrawn()
-                && d.status() == DocumentStatus.READY)
-                .map(d -> pagesOf(d.id()).stream().map(DocumentPage::text).collect(java.util.stream.Collectors.joining("\n")))
-                .toList();
+    public List<IntakeDocument> intakeTexts(CompanyId companyId, IntakeBatchId batchId, long afterSeq, int limit) {
+        return counted(readDocuments(companyId, batchId).filter(d -> d.seq() > afterSeq).limit(limit).toList());
+    }
+
+    /** Cuántos documentos devolvió como mucho una sola lectura de textos de la clasificación. */
+    public int largestIntakeRead;
+
+    @Override
+    public List<IntakeDocument> intakeReadyDocuments(CompanyId companyId, IntakeBatchId batchId, long afterSeq,
+            int limit) {
+        return counted(readyDocuments(companyId, batchId).filter(d -> d.seq() > afterSeq).limit(limit).toList());
     }
 
     @Override
-    public List<IntakeDocument> intakeReadyDocuments(CompanyId companyId, IntakeBatchId batchId) {
+    public List<IntakeDocument> intakeReadyDocuments(CompanyId companyId, IntakeBatchId batchId,
+            Collection<DocumentId> ids) {
+        return counted(readDocuments(companyId, batchId).filter(d -> ids.contains(d.id())).toList());
+    }
+
+    @Override
+    public List<IntakeDocument> intakeLateDocuments(CompanyId companyId, IntakeBatchId batchId, long afterSeq,
+            int limit) {
+        return counted(readyDocuments(companyId, batchId).filter(d -> !classified.test(d.id()) && d.seq() > afterSeq)
+                .limit(limit).toList());
+    }
+
+    @Override
+    public int intakeLateCount(CompanyId companyId, IntakeBatchId batchId) {
+        return (int) readyDocuments(companyId, batchId).filter(d -> !classified.test(d.id())).count();
+    }
+
+    @Override
+    public List<IntakeDocument> intakePlacedWithoutRow(CompanyId companyId, IntakeBatchId batchId, long afterSeq,
+            int limit) {
+        return counted(readDocuments(companyId, batchId).filter(d -> !get(d.id()).orElseThrow().intakePending()
+                && !classified.test(d.id()) && d.seq() > afterSeq).limit(limit).toList());
+    }
+
+    /** Los documentos cuyo texto se ha leído para clasificar, en orden y con repeticiones. */
+    public final List<DocumentId> textsRead = new ArrayList<>();
+
+    private List<IntakeDocument> counted(List<IntakeDocument> read) {
+        largestIntakeRead = Math.max(largestIntakeRead, read.size());
+        read.forEach(d -> textsRead.add(d.id()));
+        return read;
+    }
+
+    private java.util.stream.Stream<IntakeDocument> readyDocuments(CompanyId companyId, IntakeBatchId batchId) {
+        Set<DocumentId> pending = documents.values().stream().filter(Document::intakePending).map(Document::id)
+                .collect(Collectors.toSet());
+        return readDocuments(companyId, batchId).filter(d -> pending.contains(d.id()));
+    }
+
+    /** Los documentos ya leídos y sin retirar del lote, pendientes o no, en orden de llegada. */
+    private java.util.stream.Stream<IntakeDocument> readDocuments(CompanyId companyId, IntakeBatchId batchId) {
+        List<DocumentId> order = List.copyOf(documents.keySet());
         return documents.values().stream().filter(d -> d.companyId().equals(companyId)
-                && d.intakeBatchId().equals(Optional.of(batchId)) && !d.withdrawn() && d.intakePending()
+                && d.intakeBatchId().equals(Optional.of(batchId)) && !d.withdrawn()
                 && d.status() == DocumentStatus.READY)
-                .map(d -> new IntakeDocument(d.id(), d.intakePath(), pagesOf(d.id()).stream()
+                .map(d -> new IntakeDocument(d.id(), order.indexOf(d.id()) + 1L, d.intakePath(), pagesOf(d.id()).stream()
                         .map(DocumentPage::text).collect(java.util.stream.Collectors.joining("\n")),
-                        pagesOf(d.id()).stream().anyMatch(p -> p.readerName().equals("unlimited-ocr-2")))).toList();
+                        pagesOf(d.id()).stream().anyMatch(p -> p.readerName().equals("unlimited-ocr-2"))));
     }
 
     @Override

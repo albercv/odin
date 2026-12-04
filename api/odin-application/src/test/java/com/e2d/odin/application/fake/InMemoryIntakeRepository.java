@@ -1,6 +1,8 @@
 package com.e2d.odin.application.fake;
 
+import com.e2d.odin.application.port.ClassifiedDocument;
 import com.e2d.odin.application.port.IntakeRepository;
+import com.e2d.odin.domain.document.Document;
 import com.e2d.odin.domain.intake.IntakeBatch;
 import com.e2d.odin.domain.intake.IntakeBatchId;
 import com.e2d.odin.domain.intake.IntakeProposal;
@@ -20,6 +22,18 @@ public class InMemoryIntakeRepository implements IntakeRepository {
     private final Map<IntakeBatchId, IntakeBatch> batches = new LinkedHashMap<>();
     private final Map<String, ProjectCandidate> candidates = new LinkedHashMap<>();
     private final Map<UUID, IntakeProposal> proposals = new LinkedHashMap<>();
+    private final Map<DocumentId, ClassifiedDocument> classified = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<DocumentId, IntakeBatchId> classifiedIn = new java.util.concurrent.ConcurrentHashMap<>();
+    private InMemoryDocumentRepository documents;
+
+    public InMemoryIntakeRepository() {
+    }
+
+    /** Con los documentos, como el JOIN de la base: las filas de la clasificación ven su estado y los tardíos, las filas. */
+    public InMemoryIntakeRepository(InMemoryDocumentRepository documents) {
+        this.documents = documents;
+        documents.useClassified(classified::containsKey);
+    }
 
     @Override
     public synchronized void save(IntakeBatch batch) {
@@ -36,7 +50,7 @@ public class InMemoryIntakeRepository implements IntakeRepository {
         IntakeBatch b = batches.get(id);
         batches.put(id, new IntakeBatch(b.id(), b.companyId(), b.startedBy(), b.channel(), b.state(), b.createdAt(),
                 b.closedAt(), b.closedBy(), b.alreadyThere() + (discarded ? 0 : 1), b.discarded() + (discarded ? 1 : 0),
-                b.projectListClosedBy(), b.projectListClosedAt()));
+                b.projectListClosedBy(), b.projectListClosedAt(), b.classification()));
     }
 
     @Override
@@ -106,9 +120,40 @@ public class InMemoryIntakeRepository implements IntakeRepository {
 
     @Override
     public synchronized void saveClassification(CompanyId companyId, IntakeBatchId batchId,
-            java.util.Map<DocumentId, String> newTypes, List<List<IntakeProposal>> groups) {
+            java.util.Map<DocumentId, String> newTypes, List<List<IntakeProposal>> groups,
+            List<ClassifiedDocument> rows) {
         groups.forEach(this::addProposals);
         types.putAll(newTypes);
+        rows.forEach(r -> {
+            classified.putIfAbsent(r.id(), r);
+            classifiedIn.putIfAbsent(r.id(), batchId);
+        });
+    }
+
+    @Override
+    public synchronized List<ClassifiedDocument> classifiedGroup(CompanyId companyId, IntakeBatchId batchId,
+            String group) {
+        if (documents == null) {
+            throw new IllegalStateException("Crea el repositorio con los documentos para leer las filas");
+        }
+        return classified.values().stream().filter(r -> batchId.equals(classifiedIn.get(r.id())))
+                .map(r -> java.util.Map.entry(r, documents.get(r.id()).orElseThrow()))
+                .filter(e -> e.getValue().companyId().equals(companyId) && !e.getValue().withdrawn())
+                .filter(e -> effectiveGroup(e.getKey(), e.getValue()).equals(Optional.of(group)))
+                .sorted(java.util.Comparator.comparing(e -> documents.seqOf(e.getKey().id())))
+                .map(e -> new ClassifiedDocument(e.getKey().id(), Optional.of(group), e.getKey().caseNumber(),
+                        e.getKey().scan(), e.getKey().signature(), e.getValue().intakePending()))
+                .toList();
+    }
+
+    private static Optional<String> effectiveGroup(ClassifiedDocument row, Document d) {
+        return !d.intakePending() && d.projectId().isPresent()
+                ? d.projectId().map(p -> p.value().toString()) : row.group();
+    }
+
+    /** Las filas guardadas, tal cual: para comprobar lo que deja la clasificación. */
+    public synchronized List<ClassifiedDocument> classifiedRows() {
+        return List.copyOf(classified.values());
     }
 
     @Override

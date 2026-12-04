@@ -48,11 +48,18 @@ public interface IntakeRepository {
     List<IntakeProposal> proposals(CompanyId companyId, IntakeBatchId batchId);
 
     /**
-     * Guarda de una vez, en una sola transacción, el tipo calculado de los documentos que lo tienen (el resto queda sin tipo) y las
-     * propuestas nuevas de la pasada (como addProposals, una por tanda).
+     * Guarda de una vez, en una sola transacción, el tipo calculado de los documentos que lo tienen (el resto queda sin tipo), las
+     * propuestas nuevas de la pasada (como addProposals, una por tanda) y lo que queda de cada documento clasificado
+     * (una fila por documento; si ya la tiene, no cambia).
      */
     void saveClassification(CompanyId companyId, IntakeBatchId batchId, Map<DocumentId, String> types,
-            List<List<IntakeProposal>> proposalGroups);
+            List<List<IntakeProposal>> proposalGroups, List<ClassifiedDocument> classified);
+
+    /**
+     * Los documentos clasificados y sin retirar del lote cuyo grupo es {@code group}, por orden de llegada. El grupo de un
+     * documento ya colocado en un proyecto es ese proyecto; si no, el que dejó la clasificación. Los ambiguos no salen.
+     */
+    List<ClassifiedDocument> classifiedGroup(CompanyId companyId, IntakeBatchId batchId, String group);
 
     /** El tipo de documento de cada documento del lote que lo tiene; solo para la bandeja del administrador. */
     Map<DocumentId, String> intakeTypes(CompanyId companyId, IntakeBatchId batchId);

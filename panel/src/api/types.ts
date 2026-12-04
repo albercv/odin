@@ -676,6 +676,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/classification/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retryClassification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/companies/{companyId}/documents": {
         parameters: {
             query?: never;
@@ -1873,7 +1889,7 @@ export interface components {
              */
             channel: "COMMAND" | "PANEL";
         };
-        /** @description uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; read: leídos; failed: no se pudieron leer; awaitingReader: escaneos que esperan al lector OCR (dentro de reading si hay lector); alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista de proyectos por terminada; sin ella no se clasifica. */
+        /** @description uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; read: leídos; failed: no se pudieron leer; awaitingReader: escaneos sin texto, que esperan al lector OCR o los está leyendo (dentro de reading si hay lector y la lista de proyectos no está terminada); alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista de proyectos por terminada; sin ella no se clasifica. classificationStage (PROPOSALS, CASE_LINKS o DUPLICATES), classificationDone y classificationTotal (documentos, o grupos en DUPLICATES) y classificationUpdatedAt: la clasificación en curso, sin ellos si no se está clasificando. classificationFailure (OUT_OF_MEMORY, INTERRUPTED o ERROR) y classificationFailedAt: la clasificación falló y no sigue hasta reintentarla. */
         IntakeBatchView: {
             /** Format: uuid */
             id: string;
@@ -1911,6 +1927,16 @@ export interface components {
             toDecide: number;
             /** Format: date-time */
             projectListClosedAt?: string;
+            classificationStage?: string;
+            /** Format: int32 */
+            classificationDone?: number;
+            /** Format: int32 */
+            classificationTotal?: number;
+            /** Format: date-time */
+            classificationUpdatedAt?: string;
+            classificationFailure?: string;
+            /** Format: date-time */
+            classificationFailedAt?: string;
         };
         IntakeWarningView: {
             code: string;
@@ -2437,9 +2463,10 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
-        /** @description Los lotes de la empresa que no están cerrados y los cerrados con documentos sin ubicar, el más reciente primero. */
+        /** @description Los lotes de la empresa que no están cerrados y los cerrados con documentos sin ubicar, el más reciente primero. warnings: los avisos de la instalación (NO_READER, NO_LOCAL_MODEL), aunque no haya ningún lote. */
         OpenIntakeBatches: {
             batches: components["schemas"]["IntakeBatchSummary"][];
+            warnings: components["schemas"]["IntakeWarningView"][];
         };
         /** @description kind: PROJECT, COMPANY_WIDE, CASE_MARK, CASE_LINK, SAME_AS_SCAN o SUPERSEDES. confidence: HIGH o LOW. projectId: el proyecto propuesto, si la clase lo tiene. oneByOne: el grupo de lo que ubica solo la carpeta; no se confirma en bloque (400), sino cada propuesta con decide (D-129). */
         IntakeProposalGroup: {
@@ -3670,7 +3697,9 @@ export interface operations {
     };
     closeProjectList: {
         parameters: {
-            query?: never;
+            query?: {
+                withoutScans?: boolean;
+            };
             header?: never;
             path: {
                 companyId: string;
@@ -3909,6 +3938,29 @@ export interface operations {
         };
     };
     closeUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeBatchView"];
+                };
+            };
+        };
+    };
+    retryClassification: {
         parameters: {
             query?: never;
             header?: never;
@@ -5067,7 +5119,7 @@ export interface operations {
                 to?: string;
                 companyId?: string;
                 projectId?: string;
-                action?: "AUDIT_ENABLED" | "AUDIT_DISABLED" | "AUDIT_SETTINGS_UPDATED" | "REAUTHENTICATION_FAILED" | "LOGIN_SUCCEEDED" | "LOGIN_FAILED" | "LOGOUT" | "INSTALLATION_SET_UP" | "ADMIN_PASSWORD_RECOVERED" | "COMPANY_CREATED" | "COMPANY_UPDATED" | "COMPANY_CAPABILITIES_CHANGED" | "GROUP_ADMIN_ADDED" | "GROUP_ADMIN_REVOKED" | "MEMBER_ADDED" | "MEMBER_UPDATED" | "MEMBER_REMOVED" | "USER_UPDATED" | "USER_DELETED" | "PASSWORD_CHANGED" | "ACCESS_KEY_ISSUED" | "ACCESS_KEY_REVOKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_ADDED" | "PROJECT_MEMBER_REMOVED" | "DOCUMENT_UPLOADED" | "DOCUMENT_RETRIED" | "DOCUMENT_WITHDRAWN" | "DOCUMENT_RESTORED" | "DOCUMENT_SUPERSEDED" | "DOCUMENT_SUPERSEDED_CLEARED" | "DOCUMENT_LINK_CONFIRMED" | "DOCUMENT_LINK_DISMISSED" | "DOCUMENT_SCAN_UNLINKED" | "DOCUMENT_CASE_MARK_CHANGED" | "DOCUMENTS_CASE_MARK_CHANGED" | "DOCUMENT_ORIGINAL_DOWNLOADED" | "DOCUMENT_TOPIC_ADDED" | "DOCUMENT_TOPIC_REMOVED" | "DOCUMENT_RETAGGED" | "TOPIC_CREATED" | "TOPIC_UPDATED" | "TOPIC_DELETED" | "CARD_APPROVED" | "CARD_CORRECTED" | "CARD_REJECTED" | "CASE_FILE_DOCUMENTS_ADDED" | "CASE_FILE_DOCUMENT_REMOVED" | "INTAKE_STARTED" | "INTAKE_UPLOAD_CLOSED" | "INTAKE_PROJECT_LIST_IMPORTED" | "INTAKE_PROJECTS_DECIDED" | "INTAKE_PROJECT_LIST_CLOSED" | "INTAKE_PROPOSALS_CONFIRMED" | "INTAKE_PROPOSAL_DECIDED" | "INTAKE_DOCUMENT_DISCARDED" | "INTAKE_DOCUMENT_PLACED" | "INTAKE_CLOSED" | "CARD_SAVED" | "UPLOAD_LINK_ISSUED" | "ORIGINAL_LINK_ISSUED" | "ACTIVITY_EXPORTED" | "CHAT_ENABLED" | "CHAT_DISABLED" | "ADMIN_CHAT_KEY_ISSUED" | "ADMIN_CHAT_KEY_REVOKED" | "CHAT_QUERY" | "OAUTH_CONNECTED";
+                action?: "AUDIT_ENABLED" | "AUDIT_DISABLED" | "AUDIT_SETTINGS_UPDATED" | "REAUTHENTICATION_FAILED" | "LOGIN_SUCCEEDED" | "LOGIN_FAILED" | "LOGOUT" | "INSTALLATION_SET_UP" | "ADMIN_PASSWORD_RECOVERED" | "COMPANY_CREATED" | "COMPANY_UPDATED" | "COMPANY_CAPABILITIES_CHANGED" | "GROUP_ADMIN_ADDED" | "GROUP_ADMIN_REVOKED" | "MEMBER_ADDED" | "MEMBER_UPDATED" | "MEMBER_REMOVED" | "USER_UPDATED" | "USER_DELETED" | "PASSWORD_CHANGED" | "ACCESS_KEY_ISSUED" | "ACCESS_KEY_REVOKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_ADDED" | "PROJECT_MEMBER_REMOVED" | "DOCUMENT_UPLOADED" | "DOCUMENT_RETRIED" | "DOCUMENT_WITHDRAWN" | "DOCUMENT_RESTORED" | "DOCUMENT_SUPERSEDED" | "DOCUMENT_SUPERSEDED_CLEARED" | "DOCUMENT_LINK_CONFIRMED" | "DOCUMENT_LINK_DISMISSED" | "DOCUMENT_SCAN_UNLINKED" | "DOCUMENT_CASE_MARK_CHANGED" | "DOCUMENTS_CASE_MARK_CHANGED" | "DOCUMENT_ORIGINAL_DOWNLOADED" | "DOCUMENT_TOPIC_ADDED" | "DOCUMENT_TOPIC_REMOVED" | "DOCUMENT_RETAGGED" | "TOPIC_CREATED" | "TOPIC_UPDATED" | "TOPIC_DELETED" | "CARD_APPROVED" | "CARD_CORRECTED" | "CARD_REJECTED" | "CASE_FILE_DOCUMENTS_ADDED" | "CASE_FILE_DOCUMENT_REMOVED" | "INTAKE_STARTED" | "INTAKE_UPLOAD_CLOSED" | "INTAKE_PROJECT_LIST_IMPORTED" | "INTAKE_PROJECTS_DECIDED" | "INTAKE_PROJECT_LIST_CLOSED" | "INTAKE_CLASSIFICATION_RETRIED" | "INTAKE_PROPOSALS_CONFIRMED" | "INTAKE_PROPOSAL_DECIDED" | "INTAKE_DOCUMENT_DISCARDED" | "INTAKE_DOCUMENT_PLACED" | "INTAKE_CLOSED" | "CARD_SAVED" | "UPLOAD_LINK_ISSUED" | "ORIGINAL_LINK_ISSUED" | "ACTIVITY_EXPORTED" | "CHAT_ENABLED" | "CHAT_DISABLED" | "ADMIN_CHAT_KEY_ISSUED" | "ADMIN_CHAT_KEY_REVOKED" | "CHAT_QUERY" | "OAUTH_CONNECTED";
                 actorUserId?: string;
                 channel?: "PANEL" | "API" | "CHAT" | "CHAT_ADMIN" | "SCRIPT" | "SYSTEM";
                 outcome?: "DONE" | "DENIED" | "FAILED";
@@ -5117,7 +5169,7 @@ export interface operations {
                 to?: string;
                 companyId?: string;
                 projectId?: string;
-                action?: "AUDIT_ENABLED" | "AUDIT_DISABLED" | "AUDIT_SETTINGS_UPDATED" | "REAUTHENTICATION_FAILED" | "LOGIN_SUCCEEDED" | "LOGIN_FAILED" | "LOGOUT" | "INSTALLATION_SET_UP" | "ADMIN_PASSWORD_RECOVERED" | "COMPANY_CREATED" | "COMPANY_UPDATED" | "COMPANY_CAPABILITIES_CHANGED" | "GROUP_ADMIN_ADDED" | "GROUP_ADMIN_REVOKED" | "MEMBER_ADDED" | "MEMBER_UPDATED" | "MEMBER_REMOVED" | "USER_UPDATED" | "USER_DELETED" | "PASSWORD_CHANGED" | "ACCESS_KEY_ISSUED" | "ACCESS_KEY_REVOKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_ADDED" | "PROJECT_MEMBER_REMOVED" | "DOCUMENT_UPLOADED" | "DOCUMENT_RETRIED" | "DOCUMENT_WITHDRAWN" | "DOCUMENT_RESTORED" | "DOCUMENT_SUPERSEDED" | "DOCUMENT_SUPERSEDED_CLEARED" | "DOCUMENT_LINK_CONFIRMED" | "DOCUMENT_LINK_DISMISSED" | "DOCUMENT_SCAN_UNLINKED" | "DOCUMENT_CASE_MARK_CHANGED" | "DOCUMENTS_CASE_MARK_CHANGED" | "DOCUMENT_ORIGINAL_DOWNLOADED" | "DOCUMENT_TOPIC_ADDED" | "DOCUMENT_TOPIC_REMOVED" | "DOCUMENT_RETAGGED" | "TOPIC_CREATED" | "TOPIC_UPDATED" | "TOPIC_DELETED" | "CARD_APPROVED" | "CARD_CORRECTED" | "CARD_REJECTED" | "CASE_FILE_DOCUMENTS_ADDED" | "CASE_FILE_DOCUMENT_REMOVED" | "INTAKE_STARTED" | "INTAKE_UPLOAD_CLOSED" | "INTAKE_PROJECT_LIST_IMPORTED" | "INTAKE_PROJECTS_DECIDED" | "INTAKE_PROJECT_LIST_CLOSED" | "INTAKE_PROPOSALS_CONFIRMED" | "INTAKE_PROPOSAL_DECIDED" | "INTAKE_DOCUMENT_DISCARDED" | "INTAKE_DOCUMENT_PLACED" | "INTAKE_CLOSED" | "CARD_SAVED" | "UPLOAD_LINK_ISSUED" | "ORIGINAL_LINK_ISSUED" | "ACTIVITY_EXPORTED" | "CHAT_ENABLED" | "CHAT_DISABLED" | "ADMIN_CHAT_KEY_ISSUED" | "ADMIN_CHAT_KEY_REVOKED" | "CHAT_QUERY" | "OAUTH_CONNECTED";
+                action?: "AUDIT_ENABLED" | "AUDIT_DISABLED" | "AUDIT_SETTINGS_UPDATED" | "REAUTHENTICATION_FAILED" | "LOGIN_SUCCEEDED" | "LOGIN_FAILED" | "LOGOUT" | "INSTALLATION_SET_UP" | "ADMIN_PASSWORD_RECOVERED" | "COMPANY_CREATED" | "COMPANY_UPDATED" | "COMPANY_CAPABILITIES_CHANGED" | "GROUP_ADMIN_ADDED" | "GROUP_ADMIN_REVOKED" | "MEMBER_ADDED" | "MEMBER_UPDATED" | "MEMBER_REMOVED" | "USER_UPDATED" | "USER_DELETED" | "PASSWORD_CHANGED" | "ACCESS_KEY_ISSUED" | "ACCESS_KEY_REVOKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_ADDED" | "PROJECT_MEMBER_REMOVED" | "DOCUMENT_UPLOADED" | "DOCUMENT_RETRIED" | "DOCUMENT_WITHDRAWN" | "DOCUMENT_RESTORED" | "DOCUMENT_SUPERSEDED" | "DOCUMENT_SUPERSEDED_CLEARED" | "DOCUMENT_LINK_CONFIRMED" | "DOCUMENT_LINK_DISMISSED" | "DOCUMENT_SCAN_UNLINKED" | "DOCUMENT_CASE_MARK_CHANGED" | "DOCUMENTS_CASE_MARK_CHANGED" | "DOCUMENT_ORIGINAL_DOWNLOADED" | "DOCUMENT_TOPIC_ADDED" | "DOCUMENT_TOPIC_REMOVED" | "DOCUMENT_RETAGGED" | "TOPIC_CREATED" | "TOPIC_UPDATED" | "TOPIC_DELETED" | "CARD_APPROVED" | "CARD_CORRECTED" | "CARD_REJECTED" | "CASE_FILE_DOCUMENTS_ADDED" | "CASE_FILE_DOCUMENT_REMOVED" | "INTAKE_STARTED" | "INTAKE_UPLOAD_CLOSED" | "INTAKE_PROJECT_LIST_IMPORTED" | "INTAKE_PROJECTS_DECIDED" | "INTAKE_PROJECT_LIST_CLOSED" | "INTAKE_CLASSIFICATION_RETRIED" | "INTAKE_PROPOSALS_CONFIRMED" | "INTAKE_PROPOSAL_DECIDED" | "INTAKE_DOCUMENT_DISCARDED" | "INTAKE_DOCUMENT_PLACED" | "INTAKE_CLOSED" | "CARD_SAVED" | "UPLOAD_LINK_ISSUED" | "ORIGINAL_LINK_ISSUED" | "ACTIVITY_EXPORTED" | "CHAT_ENABLED" | "CHAT_DISABLED" | "ADMIN_CHAT_KEY_ISSUED" | "ADMIN_CHAT_KEY_REVOKED" | "CHAT_QUERY" | "OAUTH_CONNECTED";
                 actorUserId?: string;
                 channel?: "PANEL" | "API" | "CHAT" | "CHAT_ADMIN" | "SCRIPT" | "SYSTEM";
                 outcome?: "DONE" | "DENIED" | "FAILED";
@@ -5146,7 +5198,7 @@ export interface operations {
                 to?: string;
                 companyId?: string;
                 projectId?: string;
-                action?: "AUDIT_ENABLED" | "AUDIT_DISABLED" | "AUDIT_SETTINGS_UPDATED" | "REAUTHENTICATION_FAILED" | "LOGIN_SUCCEEDED" | "LOGIN_FAILED" | "LOGOUT" | "INSTALLATION_SET_UP" | "ADMIN_PASSWORD_RECOVERED" | "COMPANY_CREATED" | "COMPANY_UPDATED" | "COMPANY_CAPABILITIES_CHANGED" | "GROUP_ADMIN_ADDED" | "GROUP_ADMIN_REVOKED" | "MEMBER_ADDED" | "MEMBER_UPDATED" | "MEMBER_REMOVED" | "USER_UPDATED" | "USER_DELETED" | "PASSWORD_CHANGED" | "ACCESS_KEY_ISSUED" | "ACCESS_KEY_REVOKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_ADDED" | "PROJECT_MEMBER_REMOVED" | "DOCUMENT_UPLOADED" | "DOCUMENT_RETRIED" | "DOCUMENT_WITHDRAWN" | "DOCUMENT_RESTORED" | "DOCUMENT_SUPERSEDED" | "DOCUMENT_SUPERSEDED_CLEARED" | "DOCUMENT_LINK_CONFIRMED" | "DOCUMENT_LINK_DISMISSED" | "DOCUMENT_SCAN_UNLINKED" | "DOCUMENT_CASE_MARK_CHANGED" | "DOCUMENTS_CASE_MARK_CHANGED" | "DOCUMENT_ORIGINAL_DOWNLOADED" | "DOCUMENT_TOPIC_ADDED" | "DOCUMENT_TOPIC_REMOVED" | "DOCUMENT_RETAGGED" | "TOPIC_CREATED" | "TOPIC_UPDATED" | "TOPIC_DELETED" | "CARD_APPROVED" | "CARD_CORRECTED" | "CARD_REJECTED" | "CASE_FILE_DOCUMENTS_ADDED" | "CASE_FILE_DOCUMENT_REMOVED" | "INTAKE_STARTED" | "INTAKE_UPLOAD_CLOSED" | "INTAKE_PROJECT_LIST_IMPORTED" | "INTAKE_PROJECTS_DECIDED" | "INTAKE_PROJECT_LIST_CLOSED" | "INTAKE_PROPOSALS_CONFIRMED" | "INTAKE_PROPOSAL_DECIDED" | "INTAKE_DOCUMENT_DISCARDED" | "INTAKE_DOCUMENT_PLACED" | "INTAKE_CLOSED" | "CARD_SAVED" | "UPLOAD_LINK_ISSUED" | "ORIGINAL_LINK_ISSUED" | "ACTIVITY_EXPORTED" | "CHAT_ENABLED" | "CHAT_DISABLED" | "ADMIN_CHAT_KEY_ISSUED" | "ADMIN_CHAT_KEY_REVOKED" | "CHAT_QUERY" | "OAUTH_CONNECTED";
+                action?: "AUDIT_ENABLED" | "AUDIT_DISABLED" | "AUDIT_SETTINGS_UPDATED" | "REAUTHENTICATION_FAILED" | "LOGIN_SUCCEEDED" | "LOGIN_FAILED" | "LOGOUT" | "INSTALLATION_SET_UP" | "ADMIN_PASSWORD_RECOVERED" | "COMPANY_CREATED" | "COMPANY_UPDATED" | "COMPANY_CAPABILITIES_CHANGED" | "GROUP_ADMIN_ADDED" | "GROUP_ADMIN_REVOKED" | "MEMBER_ADDED" | "MEMBER_UPDATED" | "MEMBER_REMOVED" | "USER_UPDATED" | "USER_DELETED" | "PASSWORD_CHANGED" | "ACCESS_KEY_ISSUED" | "ACCESS_KEY_REVOKED" | "PROJECT_CREATED" | "PROJECT_UPDATED" | "PROJECT_DELETED" | "PROJECT_MEMBER_ADDED" | "PROJECT_MEMBER_REMOVED" | "DOCUMENT_UPLOADED" | "DOCUMENT_RETRIED" | "DOCUMENT_WITHDRAWN" | "DOCUMENT_RESTORED" | "DOCUMENT_SUPERSEDED" | "DOCUMENT_SUPERSEDED_CLEARED" | "DOCUMENT_LINK_CONFIRMED" | "DOCUMENT_LINK_DISMISSED" | "DOCUMENT_SCAN_UNLINKED" | "DOCUMENT_CASE_MARK_CHANGED" | "DOCUMENTS_CASE_MARK_CHANGED" | "DOCUMENT_ORIGINAL_DOWNLOADED" | "DOCUMENT_TOPIC_ADDED" | "DOCUMENT_TOPIC_REMOVED" | "DOCUMENT_RETAGGED" | "TOPIC_CREATED" | "TOPIC_UPDATED" | "TOPIC_DELETED" | "CARD_APPROVED" | "CARD_CORRECTED" | "CARD_REJECTED" | "CASE_FILE_DOCUMENTS_ADDED" | "CASE_FILE_DOCUMENT_REMOVED" | "INTAKE_STARTED" | "INTAKE_UPLOAD_CLOSED" | "INTAKE_PROJECT_LIST_IMPORTED" | "INTAKE_PROJECTS_DECIDED" | "INTAKE_PROJECT_LIST_CLOSED" | "INTAKE_CLASSIFICATION_RETRIED" | "INTAKE_PROPOSALS_CONFIRMED" | "INTAKE_PROPOSAL_DECIDED" | "INTAKE_DOCUMENT_DISCARDED" | "INTAKE_DOCUMENT_PLACED" | "INTAKE_CLOSED" | "CARD_SAVED" | "UPLOAD_LINK_ISSUED" | "ORIGINAL_LINK_ISSUED" | "ACTIVITY_EXPORTED" | "CHAT_ENABLED" | "CHAT_DISABLED" | "ADMIN_CHAT_KEY_ISSUED" | "ADMIN_CHAT_KEY_REVOKED" | "CHAT_QUERY" | "OAUTH_CONNECTED";
                 actorUserId?: string;
                 channel?: "PANEL" | "API" | "CHAT" | "CHAT_ADMIN" | "SCRIPT" | "SYSTEM";
                 outcome?: "DONE" | "DENIED" | "FAILED";

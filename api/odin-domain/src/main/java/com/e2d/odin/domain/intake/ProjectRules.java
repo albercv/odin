@@ -166,9 +166,17 @@ public final class ProjectRules {
 
     /** Los nombres de todos los textos, con en cuántos documentos sale cada uno (contado una vez por documento). */
     public static List<Discovered> discover(Collection<String> texts) {
-        Map<String, String> spelling = new LinkedHashMap<>();
-        Map<String, Integer> documents = new LinkedHashMap<>();
-        for (String text : texts) {
+        Discovery discovery = new Discovery();
+        texts.forEach(discovery::add);
+        return discovery.found();
+    }
+
+    /** El mismo descubrimiento texto a texto, para leer el lote por tandas: solo guarda los nombres y sus recuentos. */
+    public static final class Discovery {
+        private final Map<String, String> spelling = new LinkedHashMap<>();
+        private final Map<String, Integer> documents = new LinkedHashMap<>();
+
+        public void add(String text) {
             Map<String, String> inThisOne = new LinkedHashMap<>();
             for (String raw : spellings(text)) {
                 inThisOne.putIfAbsent(normalize(raw), raw);
@@ -178,8 +186,11 @@ public final class ProjectRules {
                 documents.merge(key, 1, Integer::sum);
             });
         }
-        return spelling.entrySet().stream()
-                .map(e -> new Discovered(e.getValue(), documents.get(e.getKey()))).toList();
+
+        public List<Discovered> found() {
+            return spelling.entrySet().stream()
+                    .map(e -> new Discovered(e.getValue(), documents.get(e.getKey()))).toList();
+        }
     }
 
     private static List<String> spellings(String text) {

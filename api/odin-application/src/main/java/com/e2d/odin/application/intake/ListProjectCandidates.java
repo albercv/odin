@@ -1,6 +1,7 @@
 package com.e2d.odin.application.intake;
 
 import com.e2d.odin.application.port.DocumentRepository;
+import com.e2d.odin.application.port.IntakeDocument;
 import com.e2d.odin.application.port.IntakeRepository;
 import com.e2d.odin.domain.identity.Actor;
 import com.e2d.odin.domain.intake.CandidateOrigin;
@@ -20,10 +21,17 @@ public class ListProjectCandidates {
 
     private final IntakeRepository intake;
     private final DocumentRepository documents;
+    private final int pageSize;
 
     public ListProjectCandidates(IntakeRepository intake, DocumentRepository documents) {
+        this(intake, documents, ClassifyIntake.PAGE_SIZE);
+    }
+
+    /** {@code pageSize}: cuántos textos se leen a la vez; las pruebas lo bajan para ver las tandas. */
+    public ListProjectCandidates(IntakeRepository intake, DocumentRepository documents, int pageSize) {
         this.intake = intake;
         this.documents = documents;
+        this.pageSize = pageSize;
     }
 
     public List<ProjectCandidate> execute(Actor actor, CompanyId companyId, IntakeBatchId batchId) {
@@ -43,7 +51,7 @@ public class ListProjectCandidates {
         }
         Map<String, ProjectCandidate> byKey = existing.stream()
                 .collect(Collectors.toMap(c -> ProjectRules.normalize(c.name()), Function.identity()));
-        for (ProjectRules.Discovered found : ProjectRules.discover(documents.intakeTexts(companyId, batchId))) {
+        for (ProjectRules.Discovered found : discoverInPages(companyId, batchId)) {
             ProjectCandidate current = byKey.get(ProjectRules.normalize(found.name()));
             if (current == null) {
                 intake.save(new ProjectCandidate(companyId, batchId, found.name(), CandidateOrigin.DISCOVERED,
@@ -54,5 +62,17 @@ public class ListProjectCandidates {
             }
         }
         return intake.candidates(companyId, batchId);
+    }
+
+    /** Por tandas: nunca el texto de todo el lote a la vez (encargo 37). */
+    private List<ProjectRules.Discovered> discoverInPages(CompanyId companyId, IntakeBatchId batchId) {
+        ProjectRules.Discovery discovery = new ProjectRules.Discovery();
+        long after = 0;
+        List<IntakeDocument> page;
+        while (!(page = documents.intakeTexts(companyId, batchId, after, pageSize)).isEmpty()) {
+            page.forEach(d -> discovery.add(d.text()));
+            after = page.getLast().seq();
+        }
+        return discovery.found();
     }
 }

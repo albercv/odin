@@ -11,8 +11,17 @@ const proposed = (t: ProjectTerms): Record<string, string> => ({
 
 const pendingWarning = (n: number) => `${n === 1 ? '1 documento sigue pendiente y ningún trabajador lo ve' : `${n} documentos siguen pendientes y ningún trabajador los ve`}. «No lo sé» los deja ocultos, sin plazo.`;
 
+const scansLeft = (n: number) => (n === 1 ? 'Queda 1 escaneo por leer: se clasificará cuando el lector lo lea.' : `Quedan ${n} escaneos por leer: se clasificarán cuando el lector los lea.`);
+const listFinished = (batch: S['IntakeBatchView']) => batch.state === 'IN_REVIEW' || (batch.state === 'READING' && !!batch.projectListClosedAt);
+// sin lector, «se clasificarán cuando el lector los lea» contradiría a su propio aviso
+const scansWillBeRead = (batch: S['IntakeBatchView']) => listFinished(batch) && batch.awaitingReader > 0 && !batch.warnings.some((w) => w.code === 'NO_READER');
+
 function Warnings({ batch }: { batch: S['IntakeBatchView'] }) {
-  const messages = [...batch.warnings.map((w) => w.message), ...(batch.pending > 0 ? [pendingWarning(batch.pending)] : [])];
+  const messages = [
+    ...batch.warnings.map((w) => w.message),
+    ...(scansWillBeRead(batch) ? [scansLeft(batch.awaitingReader)] : []),
+    ...(batch.pending > 0 ? [pendingWarning(batch.pending)] : []),
+  ];
   if (messages.length === 0) return null;
   return <section className={styles.warnings} aria-label="Avisos"><ul>{messages.map((m) => <li key={m}>{m}</li>)}</ul></section>;
 }

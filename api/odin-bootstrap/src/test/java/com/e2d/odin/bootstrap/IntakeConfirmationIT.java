@@ -22,6 +22,7 @@ import com.e2d.odin.application.intake.DiscardIntakeDocument;
 import com.e2d.odin.application.intake.IntakeDecision;
 import com.e2d.odin.application.intake.IntakeEffects;
 import com.e2d.odin.application.shared.InstallationSettings;
+import com.e2d.odin.application.shared.IntakeSettings;
 import com.e2d.odin.application.intake.ListOpenIntakeBatches;
 import com.e2d.odin.application.intake.ListUnplacedDocuments;
 import com.e2d.odin.application.intake.StartIntake;
@@ -131,7 +132,8 @@ class IntakeConfirmationIT {
         discard = config.discardIntakeDocument(docs, new WithdrawDocument(docs, clock, new NoAudit()), effects,
                 transactionManager, new NoAudit());
         close = config.closeIntakeBatch(intake, clock, transactionManager, new NoAudit());
-        listBatches = config.listOpenIntakeBatches(intake, docs);
+        listBatches = config.listOpenIntakeBatches(intake, docs, new InstallationSettings("t", true),
+                new IntakeSettings(false));
         start = new StartIntake(intake, organizations, new RandomUuidGenerator(), clock, new NoAudit());
     }
 

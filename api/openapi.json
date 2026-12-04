@@ -1387,6 +1387,14 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "name" : "withoutScans",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -1765,6 +1773,41 @@
       "post" : {
         "tags" : [ "intake-controller" ],
         "operationId" : "closeUpload",
+        "parameters" : [ {
+          "name" : "companyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IntakeBatchView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/companies/{companyId}/intake-batches/{batchId}/classification/retry" : {
+      "post" : {
+        "tags" : [ "intake-controller" ],
+        "operationId" : "retryClassification",
         "parameters" : [ {
           "name" : "companyId",
           "in" : "path",
@@ -3502,7 +3545,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "AUDIT_ENABLED", "AUDIT_DISABLED", "AUDIT_SETTINGS_UPDATED", "REAUTHENTICATION_FAILED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGOUT", "INSTALLATION_SET_UP", "ADMIN_PASSWORD_RECOVERED", "COMPANY_CREATED", "COMPANY_UPDATED", "COMPANY_CAPABILITIES_CHANGED", "GROUP_ADMIN_ADDED", "GROUP_ADMIN_REVOKED", "MEMBER_ADDED", "MEMBER_UPDATED", "MEMBER_REMOVED", "USER_UPDATED", "USER_DELETED", "PASSWORD_CHANGED", "ACCESS_KEY_ISSUED", "ACCESS_KEY_REVOKED", "PROJECT_CREATED", "PROJECT_UPDATED", "PROJECT_DELETED", "PROJECT_MEMBER_ADDED", "PROJECT_MEMBER_REMOVED", "DOCUMENT_UPLOADED", "DOCUMENT_RETRIED", "DOCUMENT_WITHDRAWN", "DOCUMENT_RESTORED", "DOCUMENT_SUPERSEDED", "DOCUMENT_SUPERSEDED_CLEARED", "DOCUMENT_LINK_CONFIRMED", "DOCUMENT_LINK_DISMISSED", "DOCUMENT_SCAN_UNLINKED", "DOCUMENT_CASE_MARK_CHANGED", "DOCUMENTS_CASE_MARK_CHANGED", "DOCUMENT_ORIGINAL_DOWNLOADED", "DOCUMENT_TOPIC_ADDED", "DOCUMENT_TOPIC_REMOVED", "DOCUMENT_RETAGGED", "TOPIC_CREATED", "TOPIC_UPDATED", "TOPIC_DELETED", "CARD_APPROVED", "CARD_CORRECTED", "CARD_REJECTED", "CASE_FILE_DOCUMENTS_ADDED", "CASE_FILE_DOCUMENT_REMOVED", "INTAKE_STARTED", "INTAKE_UPLOAD_CLOSED", "INTAKE_PROJECT_LIST_IMPORTED", "INTAKE_PROJECTS_DECIDED", "INTAKE_PROJECT_LIST_CLOSED", "INTAKE_PROPOSALS_CONFIRMED", "INTAKE_PROPOSAL_DECIDED", "INTAKE_DOCUMENT_DISCARDED", "INTAKE_DOCUMENT_PLACED", "INTAKE_CLOSED", "CARD_SAVED", "UPLOAD_LINK_ISSUED", "ORIGINAL_LINK_ISSUED", "ACTIVITY_EXPORTED", "CHAT_ENABLED", "CHAT_DISABLED", "ADMIN_CHAT_KEY_ISSUED", "ADMIN_CHAT_KEY_REVOKED", "CHAT_QUERY", "OAUTH_CONNECTED" ]
+            "enum" : [ "AUDIT_ENABLED", "AUDIT_DISABLED", "AUDIT_SETTINGS_UPDATED", "REAUTHENTICATION_FAILED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGOUT", "INSTALLATION_SET_UP", "ADMIN_PASSWORD_RECOVERED", "COMPANY_CREATED", "COMPANY_UPDATED", "COMPANY_CAPABILITIES_CHANGED", "GROUP_ADMIN_ADDED", "GROUP_ADMIN_REVOKED", "MEMBER_ADDED", "MEMBER_UPDATED", "MEMBER_REMOVED", "USER_UPDATED", "USER_DELETED", "PASSWORD_CHANGED", "ACCESS_KEY_ISSUED", "ACCESS_KEY_REVOKED", "PROJECT_CREATED", "PROJECT_UPDATED", "PROJECT_DELETED", "PROJECT_MEMBER_ADDED", "PROJECT_MEMBER_REMOVED", "DOCUMENT_UPLOADED", "DOCUMENT_RETRIED", "DOCUMENT_WITHDRAWN", "DOCUMENT_RESTORED", "DOCUMENT_SUPERSEDED", "DOCUMENT_SUPERSEDED_CLEARED", "DOCUMENT_LINK_CONFIRMED", "DOCUMENT_LINK_DISMISSED", "DOCUMENT_SCAN_UNLINKED", "DOCUMENT_CASE_MARK_CHANGED", "DOCUMENTS_CASE_MARK_CHANGED", "DOCUMENT_ORIGINAL_DOWNLOADED", "DOCUMENT_TOPIC_ADDED", "DOCUMENT_TOPIC_REMOVED", "DOCUMENT_RETAGGED", "TOPIC_CREATED", "TOPIC_UPDATED", "TOPIC_DELETED", "CARD_APPROVED", "CARD_CORRECTED", "CARD_REJECTED", "CASE_FILE_DOCUMENTS_ADDED", "CASE_FILE_DOCUMENT_REMOVED", "INTAKE_STARTED", "INTAKE_UPLOAD_CLOSED", "INTAKE_PROJECT_LIST_IMPORTED", "INTAKE_PROJECTS_DECIDED", "INTAKE_PROJECT_LIST_CLOSED", "INTAKE_CLASSIFICATION_RETRIED", "INTAKE_PROPOSALS_CONFIRMED", "INTAKE_PROPOSAL_DECIDED", "INTAKE_DOCUMENT_DISCARDED", "INTAKE_DOCUMENT_PLACED", "INTAKE_CLOSED", "CARD_SAVED", "UPLOAD_LINK_ISSUED", "ORIGINAL_LINK_ISSUED", "ACTIVITY_EXPORTED", "CHAT_ENABLED", "CHAT_DISABLED", "ADMIN_CHAT_KEY_ISSUED", "ADMIN_CHAT_KEY_REVOKED", "CHAT_QUERY", "OAUTH_CONNECTED" ]
           }
         }, {
           "name" : "actorUserId",
@@ -3610,7 +3653,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "AUDIT_ENABLED", "AUDIT_DISABLED", "AUDIT_SETTINGS_UPDATED", "REAUTHENTICATION_FAILED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGOUT", "INSTALLATION_SET_UP", "ADMIN_PASSWORD_RECOVERED", "COMPANY_CREATED", "COMPANY_UPDATED", "COMPANY_CAPABILITIES_CHANGED", "GROUP_ADMIN_ADDED", "GROUP_ADMIN_REVOKED", "MEMBER_ADDED", "MEMBER_UPDATED", "MEMBER_REMOVED", "USER_UPDATED", "USER_DELETED", "PASSWORD_CHANGED", "ACCESS_KEY_ISSUED", "ACCESS_KEY_REVOKED", "PROJECT_CREATED", "PROJECT_UPDATED", "PROJECT_DELETED", "PROJECT_MEMBER_ADDED", "PROJECT_MEMBER_REMOVED", "DOCUMENT_UPLOADED", "DOCUMENT_RETRIED", "DOCUMENT_WITHDRAWN", "DOCUMENT_RESTORED", "DOCUMENT_SUPERSEDED", "DOCUMENT_SUPERSEDED_CLEARED", "DOCUMENT_LINK_CONFIRMED", "DOCUMENT_LINK_DISMISSED", "DOCUMENT_SCAN_UNLINKED", "DOCUMENT_CASE_MARK_CHANGED", "DOCUMENTS_CASE_MARK_CHANGED", "DOCUMENT_ORIGINAL_DOWNLOADED", "DOCUMENT_TOPIC_ADDED", "DOCUMENT_TOPIC_REMOVED", "DOCUMENT_RETAGGED", "TOPIC_CREATED", "TOPIC_UPDATED", "TOPIC_DELETED", "CARD_APPROVED", "CARD_CORRECTED", "CARD_REJECTED", "CASE_FILE_DOCUMENTS_ADDED", "CASE_FILE_DOCUMENT_REMOVED", "INTAKE_STARTED", "INTAKE_UPLOAD_CLOSED", "INTAKE_PROJECT_LIST_IMPORTED", "INTAKE_PROJECTS_DECIDED", "INTAKE_PROJECT_LIST_CLOSED", "INTAKE_PROPOSALS_CONFIRMED", "INTAKE_PROPOSAL_DECIDED", "INTAKE_DOCUMENT_DISCARDED", "INTAKE_DOCUMENT_PLACED", "INTAKE_CLOSED", "CARD_SAVED", "UPLOAD_LINK_ISSUED", "ORIGINAL_LINK_ISSUED", "ACTIVITY_EXPORTED", "CHAT_ENABLED", "CHAT_DISABLED", "ADMIN_CHAT_KEY_ISSUED", "ADMIN_CHAT_KEY_REVOKED", "CHAT_QUERY", "OAUTH_CONNECTED" ]
+            "enum" : [ "AUDIT_ENABLED", "AUDIT_DISABLED", "AUDIT_SETTINGS_UPDATED", "REAUTHENTICATION_FAILED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGOUT", "INSTALLATION_SET_UP", "ADMIN_PASSWORD_RECOVERED", "COMPANY_CREATED", "COMPANY_UPDATED", "COMPANY_CAPABILITIES_CHANGED", "GROUP_ADMIN_ADDED", "GROUP_ADMIN_REVOKED", "MEMBER_ADDED", "MEMBER_UPDATED", "MEMBER_REMOVED", "USER_UPDATED", "USER_DELETED", "PASSWORD_CHANGED", "ACCESS_KEY_ISSUED", "ACCESS_KEY_REVOKED", "PROJECT_CREATED", "PROJECT_UPDATED", "PROJECT_DELETED", "PROJECT_MEMBER_ADDED", "PROJECT_MEMBER_REMOVED", "DOCUMENT_UPLOADED", "DOCUMENT_RETRIED", "DOCUMENT_WITHDRAWN", "DOCUMENT_RESTORED", "DOCUMENT_SUPERSEDED", "DOCUMENT_SUPERSEDED_CLEARED", "DOCUMENT_LINK_CONFIRMED", "DOCUMENT_LINK_DISMISSED", "DOCUMENT_SCAN_UNLINKED", "DOCUMENT_CASE_MARK_CHANGED", "DOCUMENTS_CASE_MARK_CHANGED", "DOCUMENT_ORIGINAL_DOWNLOADED", "DOCUMENT_TOPIC_ADDED", "DOCUMENT_TOPIC_REMOVED", "DOCUMENT_RETAGGED", "TOPIC_CREATED", "TOPIC_UPDATED", "TOPIC_DELETED", "CARD_APPROVED", "CARD_CORRECTED", "CARD_REJECTED", "CASE_FILE_DOCUMENTS_ADDED", "CASE_FILE_DOCUMENT_REMOVED", "INTAKE_STARTED", "INTAKE_UPLOAD_CLOSED", "INTAKE_PROJECT_LIST_IMPORTED", "INTAKE_PROJECTS_DECIDED", "INTAKE_PROJECT_LIST_CLOSED", "INTAKE_CLASSIFICATION_RETRIED", "INTAKE_PROPOSALS_CONFIRMED", "INTAKE_PROPOSAL_DECIDED", "INTAKE_DOCUMENT_DISCARDED", "INTAKE_DOCUMENT_PLACED", "INTAKE_CLOSED", "CARD_SAVED", "UPLOAD_LINK_ISSUED", "ORIGINAL_LINK_ISSUED", "ACTIVITY_EXPORTED", "CHAT_ENABLED", "CHAT_DISABLED", "ADMIN_CHAT_KEY_ISSUED", "ADMIN_CHAT_KEY_REVOKED", "CHAT_QUERY", "OAUTH_CONNECTED" ]
           }
         }, {
           "name" : "actorUserId",
@@ -3693,7 +3736,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "AUDIT_ENABLED", "AUDIT_DISABLED", "AUDIT_SETTINGS_UPDATED", "REAUTHENTICATION_FAILED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGOUT", "INSTALLATION_SET_UP", "ADMIN_PASSWORD_RECOVERED", "COMPANY_CREATED", "COMPANY_UPDATED", "COMPANY_CAPABILITIES_CHANGED", "GROUP_ADMIN_ADDED", "GROUP_ADMIN_REVOKED", "MEMBER_ADDED", "MEMBER_UPDATED", "MEMBER_REMOVED", "USER_UPDATED", "USER_DELETED", "PASSWORD_CHANGED", "ACCESS_KEY_ISSUED", "ACCESS_KEY_REVOKED", "PROJECT_CREATED", "PROJECT_UPDATED", "PROJECT_DELETED", "PROJECT_MEMBER_ADDED", "PROJECT_MEMBER_REMOVED", "DOCUMENT_UPLOADED", "DOCUMENT_RETRIED", "DOCUMENT_WITHDRAWN", "DOCUMENT_RESTORED", "DOCUMENT_SUPERSEDED", "DOCUMENT_SUPERSEDED_CLEARED", "DOCUMENT_LINK_CONFIRMED", "DOCUMENT_LINK_DISMISSED", "DOCUMENT_SCAN_UNLINKED", "DOCUMENT_CASE_MARK_CHANGED", "DOCUMENTS_CASE_MARK_CHANGED", "DOCUMENT_ORIGINAL_DOWNLOADED", "DOCUMENT_TOPIC_ADDED", "DOCUMENT_TOPIC_REMOVED", "DOCUMENT_RETAGGED", "TOPIC_CREATED", "TOPIC_UPDATED", "TOPIC_DELETED", "CARD_APPROVED", "CARD_CORRECTED", "CARD_REJECTED", "CASE_FILE_DOCUMENTS_ADDED", "CASE_FILE_DOCUMENT_REMOVED", "INTAKE_STARTED", "INTAKE_UPLOAD_CLOSED", "INTAKE_PROJECT_LIST_IMPORTED", "INTAKE_PROJECTS_DECIDED", "INTAKE_PROJECT_LIST_CLOSED", "INTAKE_PROPOSALS_CONFIRMED", "INTAKE_PROPOSAL_DECIDED", "INTAKE_DOCUMENT_DISCARDED", "INTAKE_DOCUMENT_PLACED", "INTAKE_CLOSED", "CARD_SAVED", "UPLOAD_LINK_ISSUED", "ORIGINAL_LINK_ISSUED", "ACTIVITY_EXPORTED", "CHAT_ENABLED", "CHAT_DISABLED", "ADMIN_CHAT_KEY_ISSUED", "ADMIN_CHAT_KEY_REVOKED", "CHAT_QUERY", "OAUTH_CONNECTED" ]
+            "enum" : [ "AUDIT_ENABLED", "AUDIT_DISABLED", "AUDIT_SETTINGS_UPDATED", "REAUTHENTICATION_FAILED", "LOGIN_SUCCEEDED", "LOGIN_FAILED", "LOGOUT", "INSTALLATION_SET_UP", "ADMIN_PASSWORD_RECOVERED", "COMPANY_CREATED", "COMPANY_UPDATED", "COMPANY_CAPABILITIES_CHANGED", "GROUP_ADMIN_ADDED", "GROUP_ADMIN_REVOKED", "MEMBER_ADDED", "MEMBER_UPDATED", "MEMBER_REMOVED", "USER_UPDATED", "USER_DELETED", "PASSWORD_CHANGED", "ACCESS_KEY_ISSUED", "ACCESS_KEY_REVOKED", "PROJECT_CREATED", "PROJECT_UPDATED", "PROJECT_DELETED", "PROJECT_MEMBER_ADDED", "PROJECT_MEMBER_REMOVED", "DOCUMENT_UPLOADED", "DOCUMENT_RETRIED", "DOCUMENT_WITHDRAWN", "DOCUMENT_RESTORED", "DOCUMENT_SUPERSEDED", "DOCUMENT_SUPERSEDED_CLEARED", "DOCUMENT_LINK_CONFIRMED", "DOCUMENT_LINK_DISMISSED", "DOCUMENT_SCAN_UNLINKED", "DOCUMENT_CASE_MARK_CHANGED", "DOCUMENTS_CASE_MARK_CHANGED", "DOCUMENT_ORIGINAL_DOWNLOADED", "DOCUMENT_TOPIC_ADDED", "DOCUMENT_TOPIC_REMOVED", "DOCUMENT_RETAGGED", "TOPIC_CREATED", "TOPIC_UPDATED", "TOPIC_DELETED", "CARD_APPROVED", "CARD_CORRECTED", "CARD_REJECTED", "CASE_FILE_DOCUMENTS_ADDED", "CASE_FILE_DOCUMENT_REMOVED", "INTAKE_STARTED", "INTAKE_UPLOAD_CLOSED", "INTAKE_PROJECT_LIST_IMPORTED", "INTAKE_PROJECTS_DECIDED", "INTAKE_PROJECT_LIST_CLOSED", "INTAKE_CLASSIFICATION_RETRIED", "INTAKE_PROPOSALS_CONFIRMED", "INTAKE_PROPOSAL_DECIDED", "INTAKE_DOCUMENT_DISCARDED", "INTAKE_DOCUMENT_PLACED", "INTAKE_CLOSED", "CARD_SAVED", "UPLOAD_LINK_ISSUED", "ORIGINAL_LINK_ISSUED", "ACTIVITY_EXPORTED", "CHAT_ENABLED", "CHAT_DISABLED", "ADMIN_CHAT_KEY_ISSUED", "ADMIN_CHAT_KEY_REVOKED", "CHAT_QUERY", "OAUTH_CONNECTED" ]
           }
         }, {
           "name" : "actorUserId",
@@ -4959,7 +5002,7 @@
       },
       "IntakeBatchView" : {
         "type" : "object",
-        "description" : "uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; read: leídos; failed: no se pudieron leer; awaitingReader: escaneos que esperan al lector OCR (dentro de reading si hay lector); alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista de proyectos por terminada; sin ella no se clasifica.",
+        "description" : "uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; read: leídos; failed: no se pudieron leer; awaitingReader: escaneos sin texto, que esperan al lector OCR o los está leyendo (dentro de reading si hay lector y la lista de proyectos no está terminada); alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista de proyectos por terminada; sin ella no se clasifica. classificationStage (PROPOSALS, CASE_LINKS o DUPLICATES), classificationDone y classificationTotal (documentos, o grupos en DUPLICATES) y classificationUpdatedAt: la clasificación en curso, sin ellos si no se está clasificando. classificationFailure (OUT_OF_MEMORY, INTERRUPTED o ERROR) y classificationFailedAt: la clasificación falló y no sigue hasta reintentarla.",
         "properties" : {
           "id" : {
             "type" : "string",
@@ -5037,6 +5080,28 @@
             "format" : "int32"
           },
           "projectListClosedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "classificationStage" : {
+            "type" : "string"
+          },
+          "classificationDone" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "classificationTotal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "classificationUpdatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "classificationFailure" : {
+            "type" : "string"
+          },
+          "classificationFailedAt" : {
             "type" : "string",
             "format" : "date-time"
           }
@@ -6398,16 +6463,22 @@
       },
       "OpenIntakeBatches" : {
         "type" : "object",
-        "description" : "Los lotes de la empresa que no están cerrados y los cerrados con documentos sin ubicar, el más reciente primero.",
+        "description" : "Los lotes de la empresa que no están cerrados y los cerrados con documentos sin ubicar, el más reciente primero. warnings: los avisos de la instalación (NO_READER, NO_LOCAL_MODEL), aunque no haya ningún lote.",
         "properties" : {
           "batches" : {
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/IntakeBatchSummary"
             }
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/IntakeWarningView"
+            }
           }
         },
-        "required" : [ "batches" ]
+        "required" : [ "batches", "warnings" ]
       },
       "IntakeProposalGroup" : {
         "type" : "object",

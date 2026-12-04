@@ -48,9 +48,9 @@ class FalsoOdin(BaseHTTPRequestHandler):
         elif url.path == "/v1/admin/companies":
             self.responder(200, [{"id": EMPRESA, "name": "Hermanos Ruiz", "code": "RUIZ", "capabilities": []}])
         elif url.path == base:
-            self.responder(200, {"batches": e["lotes"]})
+            self.responder(200, {"batches": e["lotes"], "warnings": e["avisos"]})
         elif url.path == f"{base}/{LOTE}":
-            self.responder(200, {"id": LOTE, "state": "OPEN", "warnings": e["avisos"],
+            self.responder(200, {"id": LOTE, "state": "OPEN", "warnings": e.get("avisos_lote", e["avisos"]),
                                  "uploaded": e.get("ya_en_lote", 0) + len(e["subidos"])})
         elif url.path == f"{base}/{LOTE}/files":
             pedidas = urllib.parse.parse_qs(url.query)["sha256"]
@@ -270,6 +270,12 @@ class PrimeraCargaTest(unittest.TestCase):
         self.assertEqual([], self.estado["subidos"])
         self.assertFalse(self.estado["cerrado"])
 
+    def test_conNNoSeCreaNingunLote(self):
+        self.crear("uno.txt")
+        codigo, texto = self.lanzar(respuestas=("n",))
+        self.assertEqual(1, codigo)
+        self.assertNotIn(("POST", f"/v1/admin/companies/{EMPRESA}/intake-batches"), self.estado["peticiones"])
+
     def test_conSiNoPregunta(self):
         self.crear("uno.txt")
         codigo, texto = self.lanzar(respuestas=(), argumentos=("--si",))
@@ -302,11 +308,11 @@ class PrimeraCargaTest(unittest.TestCase):
         self.estado["avisos"] = [{"code": "NO_READER", "message": "Sin lector OCR."},
                                  {"code": "NO_LOCAL_MODEL", "message": "Sin modelo local."}]
         self.crear("uno.txt", "x" * 100)
-        avisos = pc.avisos_de_partida(self.api, EMPRESA, LOTE, tamano=100, libre=150)
+        avisos = pc.avisos_de_partida(self.estado["avisos"], tamano=100, libre=150)
         self.assertEqual(3, len(avisos))
         self.assertTrue(any("Sin lector OCR" in a for a in avisos))
         self.assertTrue(any("espacio" in a.lower() for a in avisos))
-        self.assertEqual([], pc.avisos_de_partida(self.api, EMPRESA, LOTE, tamano=1, libre=10**9)[2:])
+        self.assertEqual([], pc.avisos_de_partida(self.estado["avisos"], tamano=1, libre=10**9)[2:])
 
     def test_elResumenEnseñaLosAvisosAntesDePreguntar(self):
         self.estado["avisos"] = [{"code": "NO_READER", "message": "Sin lector OCR."}]
@@ -314,6 +320,21 @@ class PrimeraCargaTest(unittest.TestCase):
         codigo, texto = self.lanzar(respuestas=("n",))
         self.assertIn("Hermanos Ruiz", texto)
         self.assertIn("Sin lector OCR", texto)
+
+    def test_losAvisosSalenSinCrearElLote(self):
+        self.estado["avisos"] = [{"code": "NO_READER", "message": "Sin lector OCR."}]
+        self.crear("uno.txt")
+        codigo, texto = self.lanzar(respuestas=("n",))
+        self.assertIn("AVISO: Sin lector OCR.", texto)
+        lotes = [p for p in self.estado["peticiones"] if "intake-batches" in p[1]]
+        self.assertEqual([("GET", f"/v1/admin/companies/{EMPRESA}/intake-batches")], lotes)
+
+    def test_conUnLoteReutilizadoLosAvisosSalenDeEseLote(self):
+        self.estado["lotes"] = [{"id": LOTE, "state": "OPEN", "channel": "COMMAND"}]
+        self.estado["avisos_lote"] = [{"code": "READER_NOT_RESPONDING", "message": "El lector OCR no responde."}]
+        self.crear("uno.txt")
+        codigo, texto = self.lanzar(respuestas=("n",))
+        self.assertIn("AVISO: El lector OCR no responde.", texto)
 
     # errores de la API
 

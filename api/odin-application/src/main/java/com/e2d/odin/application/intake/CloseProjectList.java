@@ -21,6 +21,9 @@ import java.time.Clock;
  * con todo leído, el descubrimiento hecho sobre los textos leídos y ningún candidato por decidir; vale con ninguno
  * confirmado (entonces no hay propuestas de proyecto). Sin transacción que lo envuelva: lo descubierto se queda aunque
  * falten candidatos por decidir, para que el administrador los vea.
+ * <p>
+ * Con {@code withoutScans} es «Clasificar sin esperar a los escaneos» (encargo 39): los escaneos sin texto no cuentan
+ * como leyéndose y se clasificarán cuando el lector los lea; lo demás que se lee sigue esperando.
  */
 public class CloseProjectList {
 
@@ -41,12 +44,14 @@ public class CloseProjectList {
         this.clock = clock;
     }
 
-    public IntakeBatch execute(Actor actor, CompanyId companyId, IntakeBatchId batchId) {
+    public IntakeBatch execute(Actor actor, CompanyId companyId, IntakeBatchId batchId, boolean withoutScans) {
         IntakeBatch batch = IntakeBatches.requireListOpen(intake, actor, companyId, batchId);
         if (batch.state() != IntakeState.READING) {
             throw new ConflictException("La lista se termina cuando la subida está cerrada");
         }
-        int reading = IntakeBatches.counts(documents, installation, companyId, batchId).reading();
+        // withoutReader una sola vez: sin lector, counts ya lo aplica
+        int reading = (withoutScans ? documents.intakeCounts(companyId, batchId).withoutReader()
+                : IntakeBatches.counts(documents, installation, batch)).reading();
         if (reading > 0) {
             throw new ConflictException(reading == 1 ? "Aún se está leyendo 1 documento"
                     : "Aún se están leyendo " + reading + " documentos");
@@ -59,8 +64,9 @@ public class CloseProjectList {
         }
         IntakeBatch closed = batch.closeProjectList(actor.userId(), clock.instant());
         intake.save(closed);
-        audit.record(AuditSupport.onIntake(AuditEntry.by(actor, AuditAction.INTAKE_PROJECT_LIST_CLOSED), companyId,
-                batchId));
+        AuditEntry entry = AuditSupport.onIntake(AuditEntry.by(actor, AuditAction.INTAKE_PROJECT_LIST_CLOSED),
+                companyId, batchId);
+        audit.record(withoutScans ? entry.with("withoutScans", true) : entry);
         return closed;
     }
 }

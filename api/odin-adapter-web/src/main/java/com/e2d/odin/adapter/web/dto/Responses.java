@@ -655,27 +655,39 @@ public final class Responses {
     }
 
     @Schema(description = "uploaded: documentos subidos sin retirar; reading: aún sin leer; pending: sin confirmar; "
-            + "read: leídos; failed: no se pudieron leer; awaitingReader: escaneos que esperan al lector OCR (dentro de "
-            + "reading si hay lector); "
+            + "read: leídos; failed: no se pudieron leer; awaitingReader: escaneos sin texto, que esperan al lector OCR o "
+            + "los está leyendo (dentro de reading si hay lector y la lista de proyectos no está terminada); "
             + "alreadyThere: ficheros que ya estaban al subirlos; discarded: ficheros descartados en este lote; "
             + "proposed: propuestas por decidir por clase (solo las clases que tienen alguna); unplaced: documentos "
             + "pendientes sin propuesta de proyecto por decidir (en revisión). projectListClosedAt: cuándo se dio la lista "
-            + "de proyectos por terminada; sin ella no se clasifica.")
+            + "de proyectos por terminada; sin ella no se clasifica. classificationStage (PROPOSALS, CASE_LINKS o "
+            + "DUPLICATES), classificationDone y classificationTotal (documentos, o grupos en DUPLICATES) y "
+            + "classificationUpdatedAt: la clasificación en curso, sin ellos si no se está clasificando. "
+            + "classificationFailure (OUT_OF_MEMORY, INTERRUPTED o ERROR) y classificationFailedAt: la clasificación "
+            + "falló y no sigue hasta reintentarla.")
     public record IntakeBatchView(UUID id, UUID companyId, String channel, String state, Instant createdAt,
             @Nullable Instant closedAt, int uploaded, int reading, int pending, int read, int failed,
             int awaitingReader, int alreadyThere, int discarded,
             List<IntakeWarningView> warnings, java.util.Map<String, Integer> proposed, int unplaced, int toDecide,
-            @Nullable Instant projectListClosedAt) {
+            @Nullable Instant projectListClosedAt, @Nullable String classificationStage,
+            @Nullable Integer classificationDone, @Nullable Integer classificationTotal,
+            @Nullable Instant classificationUpdatedAt, @Nullable String classificationFailure,
+            @Nullable Instant classificationFailedAt) {
         public static IntakeBatchView from(com.e2d.odin.application.intake.IntakeBatchView view) {
             var b = view.batch();
             var counts = view.counts();
+            var step = view.classification();
+            var failure = b.classification().failure();
             return new IntakeBatchView(b.id().value(), b.companyId().value(), b.channel().name(), b.state().name(),
                     b.createdAt(), b.closedAt().orElse(null), counts.uploaded(), counts.reading(), counts.pending(),
                     counts.read(), counts.failed(), counts.awaitingReader(), b.alreadyThere(), b.discarded(),
                     view.warnings().stream().map(IntakeWarningView::from).toList(),
                     view.proposed().entrySet().stream().collect(java.util.stream.Collectors.toMap(
                             e -> e.getKey().name(), java.util.Map.Entry::getValue)), view.unplaced(), view.toDecide(),
-                    b.projectListClosedAt().orElse(null));
+                    b.projectListClosedAt().orElse(null), step.map(s -> s.stage().name()).orElse(null),
+                    step.map(s -> s.done()).orElse(null), step.map(s -> s.total()).orElse(null),
+                    step.map(s -> s.updatedAt()).orElse(null), failure.map(f -> f.kind().name()).orElse(null),
+                    failure.map(f -> f.at()).orElse(null));
         }
     }
 
@@ -686,10 +698,13 @@ public final class Responses {
         }
     }
 
-    @Schema(description = "Los lotes de la empresa que no están cerrados y los cerrados con documentos sin ubicar, el más reciente primero.")
-    public record OpenIntakeBatches(List<IntakeBatchSummary> batches) {
-        public static OpenIntakeBatches from(List<com.e2d.odin.domain.intake.IntakeBatch> batches) {
-            return new OpenIntakeBatches(batches.stream().map(IntakeBatchSummary::from).toList());
+    @Schema(description = "Los lotes de la empresa que no están cerrados y los cerrados con documentos sin ubicar, el más reciente primero. "
+            + "warnings: los avisos de la instalación (NO_READER, NO_LOCAL_MODEL), aunque no haya ningún lote.")
+    public record OpenIntakeBatches(List<IntakeBatchSummary> batches, List<IntakeWarningView> warnings) {
+        public static OpenIntakeBatches from(List<com.e2d.odin.domain.intake.IntakeBatch> batches,
+                List<com.e2d.odin.application.intake.IntakeWarning> warnings) {
+            return new OpenIntakeBatches(batches.stream().map(IntakeBatchSummary::from).toList(),
+                    warnings.stream().map(IntakeWarningView::from).toList());
         }
     }
 

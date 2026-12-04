@@ -70,4 +70,65 @@ class IntakeBatchTest {
         assertThatThrownBy(() -> closed.finishReading().closeProjectList(admin, NOW))
                 .isInstanceOf(ConflictException.class);
     }
+
+    private static IntakeBatch readingWithList() {
+        return open().startReading().closeProjectList(new UserId(UUID.randomUUID()), NOW);
+    }
+
+    @Test
+    void aStartedClassificationRemembersWhenItStartedAndFinishReadingClearsIt() {
+        IntakeBatch started = readingWithList().startClassification(NOW);
+
+        assertThat(started.classification().startedAt()).contains(NOW);
+        assertThat(started.finishReading().classification()).isEqualTo(ClassificationStatus.NONE);
+        assertThatThrownBy(() -> open().startClassification(NOW)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void aFailedClassificationKeepsReadingAndRemembersKindAndTime() {
+        IntakeBatch failed = readingWithList().startClassification(NOW)
+                .failClassification(ClassificationFailureKind.OUT_OF_MEMORY, NOW.plusSeconds(5));
+
+        assertThat(failed.state()).isEqualTo(IntakeState.READING);
+        assertThat(failed.classificationFailed()).isTrue();
+        assertThat(failed.classification().failure())
+                .contains(new ClassificationFailure(ClassificationFailureKind.OUT_OF_MEMORY, NOW.plusSeconds(5)));
+        assertThat(failed.classification().startedAt()).isEmpty();
+        assertThatThrownBy(() -> failed.startClassification(NOW)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> readingWithList().finishReading().close(NOW)
+                .failClassification(ClassificationFailureKind.ERROR, NOW)).isInstanceOf(ConflictException.class);
+    }
+
+    /** Encargo 39: la pasada tardía en revisión pone su marca, la quita al terminar y puede fallar sin cambiar de estado. */
+    @Test
+    void anInReviewBatchStartsEndsAndFailsALatePassWithoutLeavingReview() {
+        IntakeBatch inReview = readingWithList().finishReading();
+
+        IntakeBatch started = inReview.startClassification(NOW);
+        assertThat(started.classification().startedAt()).contains(NOW);
+        assertThat(started.endClassification()).isEqualTo(inReview);
+        IntakeBatch failed = started.failClassification(ClassificationFailureKind.ERROR, NOW);
+        assertThat(failed.state()).isEqualTo(IntakeState.IN_REVIEW);
+        assertThat(failed.classificationFailed()).isTrue();
+        assertThatThrownBy(() -> failed.startClassification(NOW)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> inReview.close(NOW).startClassification(NOW)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void retryClearsTheFailure() {
+        IntakeBatch failed = readingWithList().failClassification(ClassificationFailureKind.INTERRUPTED, NOW);
+
+        IntakeBatch retried = failed.retryClassification();
+
+        assertThat(retried.classificationFailed()).isFalse();
+        assertThat(retried.classification()).isEqualTo(ClassificationStatus.NONE);
+        assertThat(retried.state()).isEqualTo(IntakeState.READING);
+        assertThat(retried.projectListClosed()).isTrue();
+    }
+
+    @Test
+    void retryWithoutFailureIsAConflict() {
+        assertThatThrownBy(() -> readingWithList().retryClassification()).isInstanceOf(ConflictException.class)
+                .hasMessage("La clasificación no ha fallado");
+    }
 }

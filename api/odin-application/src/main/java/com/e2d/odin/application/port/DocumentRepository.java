@@ -82,11 +82,38 @@ public interface DocumentRepository {
     /** Recuentos de los documentos del lote: subidos (sin retirar) y los que aún no se han leído. */
     IntakeCounts intakeCounts(CompanyId companyId, IntakeBatchId batchId);
 
-    /** El texto (páginas unidas) de cada documento ya leído y sin retirar del lote, pendientes incluidos. */
-    List<String> intakeTexts(CompanyId companyId, IntakeBatchId batchId);
+    /**
+     * Una tanda de los documentos ya leídos y sin retirar del lote, pendientes o no, con su texto (páginas unidas): los
+     * {@code limit} siguientes a {@code afterSeq} por orden de llegada.
+     */
+    List<IntakeDocument> intakeTexts(CompanyId companyId, IntakeBatchId batchId, long afterSeq, int limit);
 
-    /** Los documentos READY, sin retirar y aún pendientes del lote, con su texto, solo por la ruta de la clasificación. */
-    List<IntakeDocument> intakeReadyDocuments(CompanyId companyId, IntakeBatchId batchId);
+    /**
+     * Una tanda de los documentos READY, sin retirar y aún pendientes del lote, con su texto, solo por la ruta de la
+     * clasificación: los {@code limit} siguientes a {@code afterSeq} por orden de llegada.
+     */
+    List<IntakeDocument> intakeReadyDocuments(CompanyId companyId, IntakeBatchId batchId, long afterSeq, int limit);
+
+    /**
+     * Los de esa lista que son documentos READY y sin retirar del lote, pendientes o ya colocados, por orden de llegada:
+     * un escaneo tardío se compara también con un original ya confirmado.
+     */
+    List<IntakeDocument> intakeReadyDocuments(CompanyId companyId, IntakeBatchId batchId, Collection<DocumentId> ids);
+
+    /**
+     * Una tanda de los documentos tardíos del lote (encargo 39): READY, sin retirar, pendientes y sin la fila de la
+     * clasificación, con su texto. Son los escaneos leídos después de clasificar o un documento reintentado.
+     */
+    List<IntakeDocument> intakeLateDocuments(CompanyId companyId, IntakeBatchId batchId, long afterSeq, int limit);
+
+    /** Cuántos documentos tardíos tiene el lote: los que {@link #intakeLateDocuments} acabaría devolviendo. */
+    int intakeLateCount(CompanyId companyId, IntakeBatchId batchId);
+
+    /**
+     * Una tanda de los documentos ya colocados del lote sin la fila de la clasificación (encargo 39): READY, sin retirar
+     * y no pendientes, con su texto. Son los de un lote clasificado antes de que hubiera filas (V37).
+     */
+    List<IntakeDocument> intakePlacedWithoutRow(CompanyId companyId, IntakeBatchId batchId, long afterSeq, int limit);
 
     /** Los documentos del lote aún pendientes y sin retirar, en cualquier estado (también los que fallaron al leerse). */
     List<Document> intakePendingDocuments(CompanyId companyId, IntakeBatchId batchId);

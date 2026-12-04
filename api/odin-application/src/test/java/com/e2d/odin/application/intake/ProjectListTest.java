@@ -140,6 +140,26 @@ class ProjectListTest {
                         org.assertj.core.groups.Tuple.tuple("Residencial Las Acacias", 1, CandidateOrigin.DISCOVERED));
     }
 
+    /** Encargo 37: el descubrimiento no carga el texto de todo el lote a la vez (con 256 MB se quedaba sin memoria). */
+    @Test
+    void discoveryReadsTheTextsInPagesAndCountsTheSame() {
+        ListProjectCandidates paged = new ListProjectCandidates(intake, docs, 2);
+        pendingDocument("Comunidad: Calle Haya 2\nnada");
+        pendingDocument("COMUNIDAD DE PROPIETARIOS CALLE HAYA 2, Puerto Albar");
+        pendingDocument("Comunidad: Residencial Las Acacias");
+        pendingDocument("Comunidad: Calle Haya 2");
+        pendingDocument("Comunidad: Calle Olmo 24");
+
+        List<ProjectCandidate> found = paged.discover(admin, company, batch.id());
+
+        assertThat(found).extracting(ProjectCandidate::name, ProjectCandidate::documentCount)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("Calle Haya 2", 3),
+                        org.assertj.core.groups.Tuple.tuple("Residencial Las Acacias", 1),
+                        org.assertj.core.groups.Tuple.tuple("Calle Olmo 24", 1));
+        assertThat(docs.largestIntakeRead).isEqualTo(2);
+    }
+
     @Test
     void discoveringAgainUpdatesCountsAndKeepsWhatTheAdminAlreadyDecided() {
         pendingDocument("Comunidad: Calle Haya 2");
@@ -292,13 +312,13 @@ class ProjectListTest {
         confirm.execute(admin, company, batch.id(), List.of(new ProjectDecision("Calle Olmo 24", Action.CREATE,
                 Optional.empty())));
 
-        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id())).isInstanceOf(ConflictException.class)
+        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id(), false)).isInstanceOf(ConflictException.class)
                 .hasMessage("Falta 1 candidato por decidir");
         assertThat(stored().projectListClosed()).isFalse();
 
         confirm.execute(admin, company, batch.id(), List.of(new ProjectDecision("Calle Haya 2", Action.REJECT,
                 Optional.empty())));
-        closeList.execute(admin, company, batch.id());
+        closeList.execute(admin, company, batch.id(), false);
 
         assertThat(stored().projectListClosedBy()).contains(admin.userId());
         assertThat(stored().projectListClosedAt()).contains(clock.instant());
@@ -312,7 +332,7 @@ class ProjectListTest {
             docs.save(d.withIntake(batch.id(), "a/" + i + ".pdf"));
         }
 
-        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id())).isInstanceOf(ConflictException.class)
+        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id(), false)).isInstanceOf(ConflictException.class)
                 .hasMessage("Aún se están leyendo 2 documentos");
     }
 
@@ -324,11 +344,47 @@ class ProjectListTest {
         CloseProjectList withoutReader = new CloseProjectList(intake, docs, list, new InstallationSettings("t", false),
                 clock, new InMemoryAuditLog());
 
-        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id())).isInstanceOf(ConflictException.class)
+        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id(), false)).isInstanceOf(ConflictException.class)
                 .hasMessage("Aún se está leyendo 1 documento");
-        withoutReader.execute(admin, company, batch.id());
+        withoutReader.execute(admin, company, batch.id(), false);
 
         assertThat(stored().projectListClosed()).isTrue();
+    }
+
+    private Document inBatch(com.e2d.odin.domain.document.DocumentStatus status) {
+        Document d = Fixtures.document(docs, company, status).withIntake(batch.id(), "a/" + status + ".pdf");
+        docs.save(d);
+        return d;
+    }
+
+    /** Encargo 39: «Clasificar sin esperar a los escaneos» no cuenta los escaneos sin texto, pero sí lo demás. */
+    @Test
+    void closingTheListWithoutScansIgnoresScansButNotOtherReading() {
+        reading();
+        inBatch(com.e2d.odin.domain.document.DocumentStatus.PENDING_READER);
+        inBatch(com.e2d.odin.domain.document.DocumentStatus.READER_PROCESSING);
+        Document pdf = inBatch(com.e2d.odin.domain.document.DocumentStatus.PROCESSING);
+        InMemoryAuditLog audit = new InMemoryAuditLog();
+        CloseProjectList audited = new CloseProjectList(intake, docs, list, new InstallationSettings("t", true), clock,
+                audit);
+        CloseProjectList withoutReader = new CloseProjectList(intake, docs, list, new InstallationSettings("t", false),
+                clock, audit);
+
+        assertThatThrownBy(() -> audited.execute(admin, company, batch.id(), false))
+                .isInstanceOf(ConflictException.class).hasMessage("Aún se están leyendo 3 documentos");
+        for (CloseProjectList close : List.of(audited, withoutReader)) {
+            assertThatThrownBy(() -> close.execute(admin, company, batch.id(), true))
+                    .isInstanceOf(ConflictException.class).hasMessage("Aún se está leyendo 1 documento");
+        }
+        docs.save(pdf.markReady(true, List.of()));
+        audited.execute(admin, company, batch.id(), true);
+
+        assertThat(stored().projectListClosed()).isTrue();
+        assertThat(stored().state()).isEqualTo(com.e2d.odin.domain.intake.IntakeState.READING);
+        assertThat(audit.entries).singleElement().satisfies(e -> {
+            assertThat(e.action()).isEqualTo(com.e2d.odin.domain.audit.AuditAction.INTAKE_PROJECT_LIST_CLOSED);
+            assertThat(e.details()).containsEntry("withoutScans", true);
+        });
     }
 
     @Test
@@ -337,7 +393,7 @@ class ProjectListTest {
         pendingDocument("Comunidad: Calle Haya 2");
         pendingDocument("Comunidad: Calle Olmo 24");
 
-        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id())).isInstanceOf(ConflictException.class)
+        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id(), false)).isInstanceOf(ConflictException.class)
                 .hasMessage("Faltan 2 candidatos por decidir");
         assertThat(names(intake.candidates(company, batch.id()))).containsExactlyInAnyOrder("Calle Haya 2",
                 "Calle Olmo 24");
@@ -350,17 +406,17 @@ class ProjectListTest {
         confirm.execute(admin, company, batch.id(), List.of(new ProjectDecision("Calle Olmo 24", Action.REJECT,
                 Optional.empty())));
 
-        closeList.execute(admin, company, batch.id());
+        closeList.execute(admin, company, batch.id(), false);
 
         assertThat(stored().projectListClosed()).isTrue();
     }
 
     @Test
     void theListIsClosedOnlyInReadingAndOnlyOnce() {
-        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id())).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id(), false)).isInstanceOf(ConflictException.class);
         reading();
-        closeList.execute(admin, company, batch.id());
-        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id())).isInstanceOf(ConflictException.class);
+        closeList.execute(admin, company, batch.id(), false);
+        assertThatThrownBy(() -> closeList.execute(admin, company, batch.id(), false)).isInstanceOf(ConflictException.class);
     }
 
     @Test
@@ -369,7 +425,7 @@ class ProjectListTest {
         reading();
         confirm.execute(admin, company, batch.id(), List.of(new ProjectDecision("Calle Olmo 24", Action.REJECT,
                 Optional.empty())));
-        closeList.execute(admin, company, batch.id());
+        closeList.execute(admin, company, batch.id(), false);
         assertCandidatesFrozen();
 
         intake.save(stored().finishReading());
@@ -393,10 +449,10 @@ class ProjectListTest {
         reading();
 
         for (Actor intruder : List.of(Actors.companyAdmin(other), Actors.worker(company))) {
-            assertThatThrownBy(() -> closeList.execute(intruder, company, batch.id()))
+            assertThatThrownBy(() -> closeList.execute(intruder, company, batch.id(), false))
                     .isInstanceOf(ForbiddenException.class);
         }
-        assertThatThrownBy(() -> closeList.execute(Actors.companyAdmin(other), other, batch.id()))
+        assertThatThrownBy(() -> closeList.execute(Actors.companyAdmin(other), other, batch.id(), false))
                 .isInstanceOf(NotFoundException.class);
         assertThat(stored().projectListClosed()).isFalse();
     }

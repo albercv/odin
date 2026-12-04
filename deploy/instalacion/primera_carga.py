@@ -93,22 +93,18 @@ def empresa_de(api, codigo):
     return elegidas[0]
 
 
-def abrir_lote(api, base):
-    """Reutiliza el lote abierto. Solo se niega si hay uno leyéndose; uno en revisión (o cerrado con pendientes) no
-    bloquea. Devuelve el lote, si se reutiliza y si hay otra primera carga pendiente de revisar."""
-    lotes = api.admin("GET", base)["batches"]
+def elegir_lote(lotes):
+    """El lote abierto que se reutiliza, o None: entonces se crea después del «sí». Solo se niega si hay uno
+    leyéndose; uno en revisión (o cerrado con pendientes) no bloquea."""
     if any(lote["state"] == "READING" for lote in lotes):
         raise SystemExit("Ya hay una primera carga leyéndose. Espera a que termine la lectura y vuelve a lanzar la "
                          "orden. No se ha subido nada.")
-    otra_pendiente = any(lote["state"] in ("IN_REVIEW", "CLOSED") for lote in lotes)
-    abiertos = [lote for lote in lotes if lote["state"] == "OPEN"]
-    if abiertos:
-        return abiertos[0]["id"], True, otra_pendiente
-    return api.admin("POST", base, {"channel": "COMMAND"})["id"], False, otra_pendiente
+    abiertos = [lote["id"] for lote in lotes if lote["state"] == "OPEN"]
+    return abiertos[0] if abiertos else None
 
 
-def avisos_de_partida(api, empresa, lote, tamano, libre):
-    avisos = [a["message"] for a in api.admin("GET", f"/v1/admin/companies/{empresa}/intake-batches/{lote}")["warnings"]]
+def avisos_de_partida(avisos_api, tamano, libre):
+    avisos = [a["message"] for a in avisos_api]
     if libre < tamano * FACTOR_ESPACIO:
         avisos.append(f"Poco espacio libre en el disco del servidor ({libre // 2**20} MB) para una carpeta de "
                       f"{tamano // 2**20} MB: haz sitio antes de seguir.")
@@ -164,26 +160,32 @@ def leer_argumentos(argv):
 
 
 def presentar(api, a, libre, limite):
-    """Entra, elige empresa y lote, y enseña el resumen. Devuelve (ficheros, saltados, base del lote)."""
+    """Entra, elige empresa y lote, y enseña el resumen sin crear nada. Devuelve (ficheros, saltados, base de los
+    lotes, lote abierto o None)."""
     ficheros, saltados = recorrer(a.carpeta, limite)
     pedir_sesion(api, a.correo)
     empresa = empresa_de(api, a.empresa)
     base = f"/v1/admin/companies/{empresa['id']}/intake-batches"
-    lote, reutiliza, otra_pendiente = abrir_lote(api, base)
+    lista = api.admin("GET", base)
+    lote = elegir_lote(lista["batches"])
+    otra_pendiente = any(otro["state"] in ("IN_REVIEW", "CLOSED") for otro in lista["batches"])
+    # el lote reutilizado dice además si el lector no responde; sin lote, los de la instalación vienen en la lista
+    avisos_api = api.admin("GET", f"{base}/{lote}")["warnings"] if lote else lista["warnings"]
     tamano = sum(f.stat().st_size for f, _ in ficheros)
     libre = shutil.disk_usage(a.carpeta).free if libre is None else libre
-    avisos = avisos_de_partida(api, empresa["id"], lote, tamano, libre)
-    print("\n".join(resumen(empresa, ficheros, saltados, avisos, reutiliza, otra_pendiente)))
-    return ficheros, saltados, f"{base}/{lote}"
+    avisos = avisos_de_partida(avisos_api, tamano, libre)
+    print("\n".join(resumen(empresa, ficheros, saltados, avisos, lote is not None, otra_pendiente)))
+    return ficheros, saltados, base, lote
 
 
 def ejecutar(api, argv, libre=None, limite=LIMITE):
     """Devuelve 0 si ha subido y cerrado la subida (o no había nada nuevo), 1 si la persona dijo que no."""
     a = leer_argumentos(argv)
-    ficheros, saltados, lote = presentar(api, a, libre, limite)
+    ficheros, saltados, base, abierto = presentar(api, a, libre, limite)
     if not a.si and input("¿Seguir? (s/n) ").strip().lower() not in ("s", "si", "sí"):
         print("No se ha subido nada.")
         return 1
+    lote = f"{base}/{abierto or api.admin('POST', base, {'channel': 'COMMAND'})['id']}"
     huellas = {ruta: huella(f) for f, ruta in ficheros}
     presentes = ya_estan(api, lote, list(huellas.values()))
     cuentas, rechazados = subir(api, lote, [(f, r) for f, r in ficheros if huellas[r] not in presentes])

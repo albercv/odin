@@ -1,8 +1,13 @@
 package com.e2d.odin.adapter.postgres;
 
+import com.e2d.odin.application.port.ClassifiedDocument;
 import com.e2d.odin.application.port.IntakeRepository;
 import com.e2d.odin.domain.intake.CandidateOrigin;
+import com.e2d.odin.domain.intake.ClassificationFailure;
+import com.e2d.odin.domain.intake.ClassificationFailureKind;
+import com.e2d.odin.domain.intake.ClassificationStatus;
 import com.e2d.odin.domain.intake.DecisionState;
+import com.e2d.odin.domain.intake.DuplicateFinder;
 import com.e2d.odin.domain.intake.IntakeBatch;
 import com.e2d.odin.domain.intake.IntakeBatchId;
 import com.e2d.odin.domain.intake.IntakeChannel;
@@ -18,6 +23,7 @@ import com.e2d.odin.domain.shared.DocumentId;
 import com.e2d.odin.domain.shared.ProjectId;
 import com.e2d.odin.domain.shared.ProjectVisibility;
 import com.e2d.odin.domain.shared.UserId;
+import java.nio.ByteBuffer;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.HashMap;
@@ -30,7 +36,8 @@ import java.util.function.Function;
 public class PostgresIntakeRepository implements IntakeRepository {
 
     private static final String BATCH_COLUMNS = "id, company_id, started_by, channel, state, created_at, closed_at, closed_by, "
-            + "already_there, discarded, project_list_closed_by, project_list_closed_at";
+            + "already_there, discarded, project_list_closed_by, project_list_closed_at, classification_started_at, "
+            + "classification_failed_at, classification_failure";
     private static final String PROPOSAL_COLUMNS = "id, company_id, batch_id, document_id, kind, target_project_id, "
             + "target_document_id, case_number, confidence, source, reason, state, decided_by, decided_at";
 
@@ -47,16 +54,24 @@ public class PostgresIntakeRepository implements IntakeRepository {
     public void save(IntakeBatch b) {
         tx.runInScope(CompanyScope.of(b.companyId()), ALL, jdbc -> jdbc.sql("""
                 INSERT INTO intake_batch (id, company_id, started_by, channel, state, created_at, closed_at, closed_by,
-                    project_list_closed_by, project_list_closed_at)
-                VALUES (:id, :company, :by, :channel, :state, :created, :closed, :closedBy, :listBy, :listAt)
+                    project_list_closed_by, project_list_closed_at, classification_started_at, classification_failed_at,
+                    classification_failure)
+                VALUES (:id, :company, :by, :channel, :state, :created, :closed, :closedBy, :listBy, :listAt, :started,
+                    :failedAt, :failure)
                 ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, closed_at = EXCLUDED.closed_at, closed_by = EXCLUDED.closed_by,
                     project_list_closed_by = EXCLUDED.project_list_closed_by,
-                    project_list_closed_at = EXCLUDED.project_list_closed_at""")
+                    project_list_closed_at = EXCLUDED.project_list_closed_at,
+                    classification_started_at = EXCLUDED.classification_started_at,
+                    classification_failed_at = EXCLUDED.classification_failed_at,
+                    classification_failure = EXCLUDED.classification_failure""")
                 .param("id", b.id().value()).param("company", b.companyId().value()).param("by", b.startedBy().value())
                 .param("channel", b.channel().name()).param("state", b.state().name())
                 .param("created", Sql.ts(b.createdAt())).param("closed", Sql.ts(b.closedAt())).param("closedBy", b.closedBy().map(UserId::value).orElse(null))
                 .param("listBy", b.projectListClosedBy().map(UserId::value).orElse(null))
-                .param("listAt", Sql.ts(b.projectListClosedAt())).update());
+                .param("listAt", Sql.ts(b.projectListClosedAt()))
+                .param("started", Sql.ts(b.classification().startedAt()))
+                .param("failedAt", Sql.ts(b.classification().failure().map(ClassificationFailure::at)))
+                .param("failure", b.classification().failure().map(f -> f.kind().name()).orElse(null)).update());
     }
 
     @Override
@@ -141,13 +156,72 @@ public class PostgresIntakeRepository implements IntakeRepository {
 
     @Override
     public void saveClassification(CompanyId companyId, IntakeBatchId batchId, Map<DocumentId, String> types,
-            List<List<IntakeProposal>> proposalGroups) {
+            List<List<IntakeProposal>> proposalGroups, List<ClassifiedDocument> classified) {
         tx.runInScope(CompanyScope.of(companyId), ALL, jdbc -> {
             types.forEach((document, type) -> jdbc.sql(UPDATE_TYPE).param("type", type).param("id", document.value())
                     .param("company", companyId.value()).param("batch", batchId.value()).update());
             proposalGroups.forEach(group -> group.forEach(
                     p -> jdbc.sql(INSERT_PROPOSAL + " ON CONFLICT DO NOTHING").params(proposalParams(p)).update()));
+            classified.forEach(c -> jdbc.sql(INSERT_CLASSIFIED).params(classifiedParams(companyId, batchId, c)).update());
         });
+    }
+
+    private static final String INSERT_CLASSIFIED = """
+            INSERT INTO intake_classified_document (document_id, company_id, intake_batch_id, project_group, case_number,
+                scan, min_hash, own_policy, replaced_policy)
+            VALUES (:document, :company, :batch, :group, :caseNumber, :scan, :minHash, :ownPolicy, :replacedPolicy)
+            ON CONFLICT (document_id) DO NOTHING""";
+
+    private static Map<String, Object> classifiedParams(CompanyId companyId, IntakeBatchId batchId, ClassifiedDocument c) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("document", c.id().value());
+        m.put("company", companyId.value());
+        m.put("batch", batchId.value());
+        m.put("group", c.group().orElse(null));
+        m.put("caseNumber", c.caseNumber().orElse(null));
+        m.put("scan", c.scan());
+        m.put("minHash", c.signature().map(s -> bytes(s.minHash())).orElse(null));
+        m.put("ownPolicy", c.signature().flatMap(DuplicateFinder.Signature::ownId).orElse(null));
+        m.put("replacedPolicy", c.signature().flatMap(DuplicateFinder.Signature::replaced).orElse(null));
+        return m;
+    }
+
+    /** El grupo de un documento ya colocado en un proyecto es ese proyecto; si no, el que dejó la clasificación. */
+    private static final String GROUP = "CASE WHEN NOT d.intake_pending AND d.project_id IS NOT NULL "
+            + "THEN d.project_id::text ELSE c.project_group END";
+
+    @Override
+    public List<ClassifiedDocument> classifiedGroup(CompanyId companyId, IntakeBatchId batchId, String group) {
+        return tx.inScope(CompanyScope.of(companyId), ALL, jdbc -> jdbc.sql("""
+                SELECT c.document_id, c.case_number, c.scan, c.min_hash, c.own_policy, c.replaced_policy, d.intake_pending
+                FROM intake_classified_document c JOIN document d ON d.id = c.document_id
+                WHERE c.company_id = :company AND c.intake_batch_id = :batch AND d.withdrawn_at IS NULL
+                AND (%s) = :group ORDER BY d.seq""".formatted(GROUP))
+                .param("company", companyId.value()).param("batch", batchId.value()).param("group", group)
+                .query((rs, n) -> classified(rs, group)).list());
+    }
+
+    private static ClassifiedDocument classified(ResultSet rs, String group) throws SQLException {
+        DocumentId id = new DocumentId(Sql.uuid(rs, "document_id"));
+        boolean scan = rs.getBoolean("scan");
+        Optional<String> own = Optional.ofNullable(rs.getString("own_policy"));
+        Optional<String> replaced = Optional.ofNullable(rs.getString("replaced_policy"));
+        Optional<DuplicateFinder.Signature> signature = Optional.ofNullable(rs.getBytes("min_hash"))
+                .map(b -> new DuplicateFinder.Signature(id.value().toString(), scan, longs(b), own, replaced));
+        return new ClassifiedDocument(id, Optional.of(group), Optional.ofNullable(rs.getString("case_number")), scan,
+                signature, rs.getBoolean("intake_pending"));
+    }
+
+    private static byte[] bytes(long[] values) {
+        ByteBuffer buffer = ByteBuffer.allocate(values.length * Long.BYTES);
+        buffer.asLongBuffer().put(values);
+        return buffer.array();
+    }
+
+    private static long[] longs(byte[] bytes) {
+        long[] values = new long[bytes.length / Long.BYTES];
+        ByteBuffer.wrap(bytes).asLongBuffer().get(values);
+        return values;
     }
 
     private static final String UPDATE_TYPE = """
@@ -202,7 +276,15 @@ public class PostgresIntakeRepository implements IntakeRepository {
                 new UserId(Sql.uuid(rs, "started_by")), IntakeChannel.valueOf(rs.getString("channel")),
                 IntakeState.valueOf(rs.getString("state")), Sql.instant(rs, "created_at"),
                 Sql.optionalInstant(rs, "closed_at"), optional(rs, "closed_by", UserId::new), rs.getInt("already_there"), rs.getInt("discarded"),
-                optional(rs, "project_list_closed_by", UserId::new), Sql.optionalInstant(rs, "project_list_closed_at"));
+                optional(rs, "project_list_closed_by", UserId::new), Sql.optionalInstant(rs, "project_list_closed_at"),
+                classification(rs));
+    }
+
+    private static ClassificationStatus classification(ResultSet rs) throws SQLException {
+        String kind = rs.getString("classification_failure");
+        return new ClassificationStatus(Sql.optionalInstant(rs, "classification_started_at"),
+                Sql.optionalInstant(rs, "classification_failed_at")
+                        .map(at -> new ClassificationFailure(ClassificationFailureKind.valueOf(kind), at)));
     }
 
     private static ProjectCandidate candidate(ResultSet rs) throws SQLException {

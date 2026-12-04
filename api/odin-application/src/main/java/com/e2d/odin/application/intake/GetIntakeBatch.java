@@ -13,7 +13,6 @@ import com.e2d.odin.domain.intake.IntakeState;
 import com.e2d.odin.domain.shared.CompanyId;
 import com.e2d.odin.application.shared.InstallationSettings;
 import com.e2d.odin.application.shared.IntakeSettings;
-import java.util.ArrayList;
 import com.e2d.odin.domain.intake.ProposalKind;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -29,36 +28,33 @@ public class GetIntakeBatch {
     private final InstallationSettings installation;
     private final IntakeSettings settings;
     private final ReaderAvailability readerAvailability;
+    private final ClassificationProgress progress;
 
     public GetIntakeBatch(IntakeRepository intake, DocumentRepository documents, InstallationSettings installation,
-            IntakeSettings settings, ReaderAvailability readerAvailability) {
+            IntakeSettings settings, ReaderAvailability readerAvailability, ClassificationProgress progress) {
         this.intake = intake;
         this.documents = documents;
         this.installation = installation;
         this.settings = settings;
         this.readerAvailability = readerAvailability;
+        this.progress = progress;
     }
 
     public IntakeBatchView execute(Actor actor, CompanyId companyId, IntakeBatchId batchId) {
         IntakeBatch batch = IntakeBatches.require(intake, actor, companyId, batchId);
-        IntakeCounts counts = IntakeBatches.counts(documents, installation, companyId, batchId);
+        IntakeCounts counts = IntakeBatches.counts(documents, installation, batch);
         Map<ProposalKind, Integer> proposed = new EnumMap<>(ProposalKind.class);
         List<IntakeProposal> all = intake.proposals(companyId, batchId);
         all.stream().filter(IntakeProposal::open).forEach(p -> proposed.merge(p.kind(), 1, Integer::sum));
         int toDecide = (int) all.stream().filter(p -> p.state() == DecisionState.PROPOSED).count();
         int unplaced = batch.state() == IntakeState.IN_REVIEW || batch.state() == IntakeState.CLOSED
                 ? UnplacedDocuments.find(intake, documents, companyId, batchId).size() : 0;
-        return new IntakeBatchView(batch, counts, warnings(batch, counts), proposed, unplaced, toDecide);
+        return new IntakeBatchView(batch, counts, warnings(batch, counts), proposed, unplaced, toDecide,
+                progress.current(batchId));
     }
 
     private List<IntakeWarning> warnings(IntakeBatch batch, IntakeCounts counts) {
-        List<IntakeWarning> warnings = new ArrayList<>();
-        if (!installation.scannedDocumentsSupported()) {
-            warnings.add(IntakeWarning.NO_READER);
-        }
-        if (!settings.localModelConfigured()) {
-            warnings.add(IntakeWarning.NO_LOCAL_MODEL);
-        }
+        List<IntakeWarning> warnings = IntakeBatches.installationWarnings(installation, settings);
         if (installation.scannedDocumentsSupported() && counts.awaitingReader() > 0
                 && readerAvailability.notResponding()) {
             warnings.add(IntakeWarning.READER_NOT_RESPONDING);

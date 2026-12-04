@@ -2,6 +2,7 @@ package com.e2d.odin.adapter.postgres;
 
 import com.e2d.odin.application.fake.InMemoryAuditLog;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.e2d.odin.application.document.UploadDocument;
 import com.e2d.odin.application.document.UploadOutcome;
@@ -14,6 +15,9 @@ import com.e2d.odin.domain.identity.Actor;
 import com.e2d.odin.domain.identity.Role;
 import com.e2d.odin.domain.document.DocumentFormat;
 import com.e2d.odin.domain.document.DocumentStatus;
+import com.e2d.odin.domain.intake.ClassificationFailure;
+import com.e2d.odin.domain.intake.ClassificationFailureKind;
+import com.e2d.odin.domain.intake.ClassificationStatus;
 import com.e2d.odin.domain.intake.IntakeBatch;
 import com.e2d.odin.domain.intake.IntakeBatchId;
 import com.e2d.odin.domain.intake.IntakeChannel;
@@ -34,6 +38,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** El documento de una primera carga en la base: se guarda pendiente, se busca por huella y los lotes no se mezclan. */
 class IntakeUploadIT extends AbstractPostgresIT {
@@ -87,6 +93,35 @@ class IntakeUploadIT extends AbstractPostgresIT {
     }
 
     @Test
+    void aClassificationFailureSurvivesSaveAndFindAndRetryClearsIt() {
+        IntakeBatch started = batch.startReading().closeProjectList(user, NOW).startClassification(NOW.plusSeconds(1));
+        intake.save(started);
+        assertThat(intake.find(company, batch.id()).orElseThrow().classification().startedAt())
+                .contains(NOW.plusSeconds(1));
+
+        intake.save(started.failClassification(ClassificationFailureKind.OUT_OF_MEMORY, NOW.plusSeconds(2)));
+        IntakeBatch failed = intake.find(company, batch.id()).orElseThrow();
+        assertThat(failed.classification()).isEqualTo(new ClassificationStatus(Optional.empty(),
+                Optional.of(new ClassificationFailure(ClassificationFailureKind.OUT_OF_MEMORY, NOW.plusSeconds(2)))));
+
+        intake.save(failed.retryClassification());
+        assertThat(intake.find(company, batch.id()).orElseThrow().classification()).isEqualTo(ClassificationStatus.NONE);
+    }
+
+    @Test
+    void aFailureWithoutItsKindOrOfAnUnknownKindIsRefusedByTheDatabase() {
+        String id = batch.id().value().toString();
+        assertThatThrownBy(() -> owner("UPDATE intake_batch SET classification_failed_at = now() WHERE id = '" + id + "'"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> owner("UPDATE intake_batch SET classification_failed_at = now(), "
+                + "classification_failure = 'OTRO' WHERE id = '" + id + "'")).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private static void owner(String sql) {
+        JdbcClient.create(Db.owner()).sql(sql).update();
+    }
+
+    @Test
     void aWithdrawnFileCountsOnlyInsideItsOwnBatch() {
         Document d = pendingDocument(batch, "a/uno.pdf");
         docs.markWithdrawal(d.withWithdrawal(Optional.of(NOW), Optional.of(user)));
@@ -135,8 +170,10 @@ class IntakeUploadIT extends AbstractPostgresIT {
         docs.markWithdrawal(gone.withWithdrawal(Optional.of(NOW), Optional.of(user)));
         docs.save(pendingDocument(batch, "a/escaneo.pdf").awaitReader());
         docs.save(pendingDocument(batch, "a/roto.pdf").markFailed("x"));
+        docs.save(pendingDocument(batch, "a/leyendose.pdf").awaitReader().startReading(NOW));
 
-        assertThat(docs.intakeCounts(company, batch.id())).isEqualTo(new IntakeCounts(4, 2, 4, 1, 1, 1));
+        // encargo 39: los escaneos sin texto son los que esperan al lector y los que está leyendo
+        assertThat(docs.intakeCounts(company, batch.id())).isEqualTo(new IntakeCounts(5, 3, 5, 2, 1, 1));
     }
 
     private final UploadDocument upload = new UploadDocument(docs, orgs, new InMemoryOriginalFileStore(),
