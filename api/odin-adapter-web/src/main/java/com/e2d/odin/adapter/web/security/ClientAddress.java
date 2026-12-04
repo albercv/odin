@@ -52,6 +52,11 @@ public class ClientAddress {
         return forwarded ? literal(lastOf(forwardedFor)) : connection;
     }
 
+    /** Si la petición trae {@code X-Forwarded-For}: ha pasado por un proxy, así que no viene de dentro. */
+    public static boolean isForwarded(HttpServletRequest request) {
+        return unwrapped(request).getHeader(FORWARDED_FOR) != null;
+    }
+
     /**
      * La petición sin envolver: {@code ForwardedHeaderFilter} (forward-headers-strategy: framework) reescribe
      * {@code getRemoteAddr()} con el {@code X-Forwarded-For} de cualquiera.

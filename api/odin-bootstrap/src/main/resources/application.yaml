@@ -29,6 +29,12 @@ odin:
   originals-dir: ${ODIN_ORIGINALS_DIR}
   public-url: ${ODIN_PUBLIC_URL:}
   link-ttl: ${ODIN_LINK_TTL:PT15M}
+  oauth:
+    issuer: ${ODIN_OAUTH_ISSUER:}
+    redirect-uris: ${ODIN_OAUTH_REDIRECT_URIS:https://claude.ai/api/mcp/auth_callback}
+    access-ttl: ${ODIN_OAUTH_ACCESS_TTL:PT1H}
+    refresh-ttl: ${ODIN_OAUTH_REFRESH_TTL:P30D}
+  mcp-internal-token: ${ODIN_MCP_INTERNAL_TOKEN:}
   trusted-proxies: ${ODIN_TRUSTED_PROXIES:}
   upload-max-bytes: ${ODIN_UPLOAD_MAX_BYTES:52428800}
   case-file-chunk-chars: ${ODIN_CASE_FILE_CHUNK_CHARS:30000}

@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { connectorStep } from './demo-connector.js';
 
 const API = process.env.DEMO_API_URL ?? 'http://127.0.0.1:18080';
 const SETUP_TOKEN = need('DEMO_SETUP_TOKEN');
@@ -436,6 +437,7 @@ async function prepare(): Promise<void> {
   await similarCasesStep();
   await authorStep();
   await caseFileStep();
+  await connectorStep({ panelUrl: PUBLIC_URL, check, admin: (method, path, body) => http(method, path, body) });
   writeFileSync(STATE, JSON.stringify({ companyId: a, cardTitle: CARD.title, admin: ADMIN, sessionCookie: cookie, workerKey: wa.key, oldId: docId, renewedId }));
 }
 
