@@ -140,6 +140,26 @@ class ProjectListTest {
                         org.assertj.core.groups.Tuple.tuple("Residencial Las Acacias", 1, CandidateOrigin.DISCOVERED));
     }
 
+    /** Encargo 37: el descubrimiento no carga el texto de todo el lote a la vez (con 256 MB se quedaba sin memoria). */
+    @Test
+    void discoveryReadsTheTextsInPagesAndCountsTheSame() {
+        ListProjectCandidates paged = new ListProjectCandidates(intake, docs, 2);
+        pendingDocument("Comunidad: Calle Haya 2\nnada");
+        pendingDocument("COMUNIDAD DE PROPIETARIOS CALLE HAYA 2, Puerto Albar");
+        pendingDocument("Comunidad: Residencial Las Acacias");
+        pendingDocument("Comunidad: Calle Haya 2");
+        pendingDocument("Comunidad: Calle Olmo 24");
+
+        List<ProjectCandidate> found = paged.discover(admin, company, batch.id());
+
+        assertThat(found).extracting(ProjectCandidate::name, ProjectCandidate::documentCount)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("Calle Haya 2", 3),
+                        org.assertj.core.groups.Tuple.tuple("Residencial Las Acacias", 1),
+                        org.assertj.core.groups.Tuple.tuple("Calle Olmo 24", 1));
+        assertThat(docs.largestIntakeRead).isEqualTo(2);
+    }
+
     @Test
     void discoveringAgainUpdatesCountsAndKeepsWhatTheAdminAlreadyDecided() {
         pendingDocument("Comunidad: Calle Haya 2");

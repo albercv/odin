@@ -129,9 +129,12 @@ class IntakeSecurityIT extends AbstractPostgresIT {
         assertThat(count("intake_project_candidate", "on")).isEqualTo(1);
         assertThat(intake.candidates(company, batch.id())).extracting(ProjectCandidate::name).containsExactly("Calle Haya 2");
         assertThat(intake.candidates(other, batch.id())).isEmpty();
-        assertThat(docs.intakeTexts(company, batch.id())).containsExactly("uno\ndos");
-        assertThat(docs.intakeTexts(other, batch.id())).isEmpty();
-        assertThat(docs.intakeTexts(company, new IntakeBatchId(UUID.randomUUID()))).isEmpty();
+        assertThat(docs.intakeTexts(company, batch.id(), 0, 10)).extracting(IntakeDocument::text)
+                .containsExactly("uno\ndos");
+        assertThat(docs.intakeTexts(company, batch.id(), docs.intakeTexts(company, batch.id(), 0, 10).getFirst().seq(),
+                10)).isEmpty();
+        assertThat(docs.intakeTexts(other, batch.id(), 0, 10)).isEmpty();
+        assertThat(docs.intakeTexts(company, new IntakeBatchId(UUID.randomUUID()), 0, 10)).isEmpty();
     }
 
     /** D1 y D-014: los documentos de la clasificación salen solo de su empresa y lote, y con el lector que los leyó. */
