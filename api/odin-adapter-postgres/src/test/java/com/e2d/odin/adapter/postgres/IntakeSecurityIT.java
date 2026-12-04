@@ -3,6 +3,7 @@ package com.e2d.odin.adapter.postgres;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.e2d.odin.application.port.IntakeDocument;
 import com.e2d.odin.domain.document.Document;
 import com.e2d.odin.domain.document.DocumentPage;
 import com.e2d.odin.domain.document.DocumentStatus;
@@ -128,9 +129,12 @@ class IntakeSecurityIT extends AbstractPostgresIT {
         assertThat(count("intake_project_candidate", "on")).isEqualTo(1);
         assertThat(intake.candidates(company, batch.id())).extracting(ProjectCandidate::name).containsExactly("Calle Haya 2");
         assertThat(intake.candidates(other, batch.id())).isEmpty();
-        assertThat(docs.intakeTexts(company, batch.id())).containsExactly("uno\ndos");
-        assertThat(docs.intakeTexts(other, batch.id())).isEmpty();
-        assertThat(docs.intakeTexts(company, new IntakeBatchId(UUID.randomUUID()))).isEmpty();
+        assertThat(docs.intakeTexts(company, batch.id(), 0, 10)).extracting(IntakeDocument::text)
+                .containsExactly("uno\ndos");
+        assertThat(docs.intakeTexts(company, batch.id(), docs.intakeTexts(company, batch.id(), 0, 10).getFirst().seq(),
+                10)).isEmpty();
+        assertThat(docs.intakeTexts(other, batch.id(), 0, 10)).isEmpty();
+        assertThat(docs.intakeTexts(company, new IntakeBatchId(UUID.randomUUID()), 0, 10)).isEmpty();
     }
 
     /** D1 y D-014: los documentos de la clasificación salen solo de su empresa y lote, y con el lector que los leyó. */
@@ -143,12 +147,13 @@ class IntakeSecurityIT extends AbstractPostgresIT {
                 + unread.id().value() + "'");
         CompanyId other = newCompany();
 
-        assertThat(docs.intakeReadyDocuments(company, batch.id())).singleElement().satisfies(d -> {
+        assertThat(docs.intakeReadyDocuments(company, batch.id(), 0, 10)).singleElement().satisfies(d -> {
             assertThat(d.id()).isEqualTo(pending.id());
             assertThat(d.text()).isEqualTo("uno\ndos");
             assertThat(d.scan()).isTrue();
         });
-        assertThat(docs.intakeReadyDocuments(other, batch.id())).isEmpty();
+        assertThat(docs.intakeReadyDocuments(other, batch.id(), 0, 10)).isEmpty();
+        assertThat(docs.intakeReadyDocuments(other, batch.id(), List.of(pending.id()))).isEmpty();
         assertThat(docs.readerQueueBusy(company)).isTrue();
         assertThat(docs.readerQueueBusy(other)).isFalse();
         assertThat(intake.findReadingOrInReview()).isEmpty();
@@ -158,6 +163,26 @@ class IntakeSecurityIT extends AbstractPostgresIT {
         assertThat(intake.findReadingOrInReview()).extracting(IntakeBatch::id).containsExactly(batch.id());
         intake.save(batch.startReading().finishReading().close(NOW));
         assertThat(intake.findReadingOrInReview()).isEmpty();
+    }
+
+    /** Encargo 37: la clasificación lee los textos por tandas, en orden de llegada, o solo los de una lista. */
+    @Test
+    void classificationReadsItsDocumentsInPagesByArrivalAndById() {
+        Document second = newDocument(company, user, "Segundo", DocumentStatus.READY);
+        Document third = newDocument(company, user, "Tercero", DocumentStatus.READY);
+        for (Document d : List.of(pending, second, third)) {
+            owner("UPDATE document SET intake_pending = true, intake_batch_id = '" + batch.id().value() + "' WHERE id = '"
+                    + d.id().value() + "'");
+            docs.replacePages(d.id(), List.of(new DocumentPage(d.id(), 1, "texto", "lector", "1")));
+        }
+
+        List<IntakeDocument> first = docs.intakeReadyDocuments(company, batch.id(), 0, 2);
+        assertThat(first).extracting(IntakeDocument::id).containsExactly(pending.id(), second.id());
+        assertThat(docs.intakeReadyDocuments(company, batch.id(), first.get(1).seq(), 2)).extracting(IntakeDocument::id)
+                .containsExactly(third.id());
+        assertThat(docs.intakeReadyDocuments(company, batch.id(), List.of(third.id(), pending.id())))
+                .extracting(IntakeDocument::id).containsExactly(pending.id(), third.id());
+        assertThat(docs.intakeReadyDocuments(company, batch.id(), List.of())).isEmpty();
     }
 
     @Test

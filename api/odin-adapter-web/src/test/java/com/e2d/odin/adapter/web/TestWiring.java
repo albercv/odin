@@ -100,7 +100,9 @@ import com.e2d.odin.application.identity.UserNames;
 import com.e2d.odin.application.intake.AddFileToIntake;
 import com.e2d.odin.application.intake.CloseIntakeBatch;
 import com.e2d.odin.application.intake.CloseIntakeUpload;
+import com.e2d.odin.application.intake.ClassificationProgress;
 import com.e2d.odin.application.intake.CloseProjectList;
+import com.e2d.odin.application.intake.RetryIntakeClassification;
 import com.e2d.odin.application.intake.ConfirmIntakeProposals;
 import com.e2d.odin.application.intake.ConfirmProjectCandidates;
 import com.e2d.odin.application.intake.DecideIntakeProposal;
@@ -458,8 +460,17 @@ public class TestWiring {
         return new CloseIntakeUpload(intake, auditLog());
     }
 
+    @Bean ClassificationProgress classificationProgress() {
+        return new ClassificationProgress();
+    }
+
     @Bean GetIntakeBatch getIntakeBatch() {
-        return new GetIntakeBatch(intake, docs, installationSettings(), intakeSettings, new ReaderAvailability());
+        return new GetIntakeBatch(intake, docs, installationSettings(), intakeSettings, new ReaderAvailability(),
+                classificationProgress());
+    }
+
+    @Bean RetryIntakeClassification retryIntakeClassification() {
+        return new RetryIntakeClassification(intake, auditLog());
     }
 
     @Bean ImportProjectList importProjectList() {

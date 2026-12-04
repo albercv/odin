@@ -253,25 +253,38 @@ public class PostgresDocumentRepository implements DocumentRepository {
     }
 
     @Override
-    public List<String> intakeTexts(CompanyId companyId, IntakeBatchId batchId) {
-        return pipeline.inScope(CompanyScope.of(companyId), ProjectVisibility.all(), jdbc -> jdbc.sql("""
-                SELECT string_agg(p.text, E'\\n' ORDER BY p.number) FROM document d
-                JOIN document_page p ON p.document_id = d.id
-                WHERE d.company_id = :company AND d.intake_batch_id = :batch AND d.withdrawn_at IS NULL
-                AND d.status = 'READY' GROUP BY d.id ORDER BY d.seq""")
-                .param("company", companyId.value()).param("batch", batchId.value()).query(String.class).list());
+    public List<IntakeDocument> intakeTexts(CompanyId companyId, IntakeBatchId batchId, long afterSeq, int limit) {
+        return readyDocuments(companyId, batchId, "AND d.seq > :after", "LIMIT :limit",
+                Map.of("after", afterSeq, "limit", limit));
     }
 
     @Override
-    public List<IntakeDocument> intakeReadyDocuments(CompanyId companyId, IntakeBatchId batchId) {
+    public List<IntakeDocument> intakeReadyDocuments(CompanyId companyId, IntakeBatchId batchId, long afterSeq,
+            int limit) {
+        return readyDocuments(companyId, batchId, "AND d.intake_pending AND d.seq > :after", "LIMIT :limit",
+                Map.of("after", afterSeq, "limit", limit));
+    }
+
+    @Override
+    public List<IntakeDocument> intakeReadyDocuments(CompanyId companyId, IntakeBatchId batchId,
+            Collection<DocumentId> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return readyDocuments(companyId, batchId, "AND d.intake_pending AND d.id IN (:ids)", "",
+                Map.of("ids", ids.stream().map(DocumentId::value).toList()));
+    }
+
+    private List<IntakeDocument> readyDocuments(CompanyId companyId, IntakeBatchId batchId, String filter, String limit,
+            Map<String, Object> params) {
         return pipeline.inScope(CompanyScope.of(companyId), ProjectVisibility.all(), jdbc -> jdbc.sql("""
-                SELECT d.id, d.intake_path, string_agg(p.text, E'\\n' ORDER BY p.number) AS text,
+                SELECT d.id, d.seq, d.intake_path, string_agg(p.text, E'\\n' ORDER BY p.number) AS text,
                        bool_or(p.reader_name = 'unlimited-ocr-2') AS scan
                 FROM document d JOIN document_page p ON p.document_id = d.id
                 WHERE d.company_id = :company AND d.intake_batch_id = :batch AND d.withdrawn_at IS NULL
-                AND d.status = 'READY' AND d.intake_pending GROUP BY d.id ORDER BY d.seq""")
-                .param("company", companyId.value()).param("batch", batchId.value())
-                .query((rs, n) -> new IntakeDocument(new DocumentId(Sql.uuid(rs, "id")),
+                AND d.status = 'READY' %s GROUP BY d.id ORDER BY d.seq %s""".formatted(filter, limit))
+                .param("company", companyId.value()).param("batch", batchId.value()).params(params)
+                .query((rs, n) -> new IntakeDocument(new DocumentId(Sql.uuid(rs, "id")), rs.getLong("seq"),
                         Optional.ofNullable(rs.getString("intake_path")), rs.getString("text"), rs.getBoolean("scan")))
                 .list());
     }

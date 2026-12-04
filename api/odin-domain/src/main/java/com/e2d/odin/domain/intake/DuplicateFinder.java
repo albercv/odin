@@ -16,6 +16,10 @@ import java.util.TreeSet;
  * MinHash y bandas para hallar candidatas, umbral 0,8 de Jaccard, y la señal «sustituye a la póliza nº …». Nunca
  * compara documentos de proyectos distintos. Los documentos sin proyecto (vacío) se comparan entre sí, como en el estudio.
  * La copia exacta (SHA-256 igual) no entra aquí: la resuelve la subida.
+ * <p>
+ * Por partes, para no tener todos los textos a la vez (encargo 37): {@link #sign} deja de cada documento su firma y sus
+ * pólizas, {@link #pairs} da las parejas candidatas de un proyecto, {@link #prepare} lo necesario para juzgar una pareja
+ * sin el texto, y {@link #judge} la juzga. {@link #find} hace todo de una vez.
  */
 public final class DuplicateFinder {
 
@@ -30,21 +34,15 @@ public final class DuplicateFinder {
     public record Duplicate(ProposalKind kind, String documentId, String otherId, String reason) {
     }
 
-    private static final int SHINGLE_WORDS = 5;
-    private static final double THRESHOLD = 0.8;
+    /** Lo que se guarda de cada documento para hallar sus parejas: la firma MinHash y sus pólizas. */
+    public record Signature(String id, boolean scan, long[] minHash, Optional<String> ownId, Optional<String> replaced) {
+    }
 
-    private record Doc(Candidate source, Set<String> shingles, Map<String, String> literals, String type,
-                       Optional<String> ownId, Optional<String> replaced) {
+    /** Lo que hace falta para juzgar una pareja, sin el texto: las tejas en long y lo que se puede citar. */
+    public record Prepared(String id, boolean scan, long[] shingles, Map<String, String> literals, String type,
+            Optional<String> ownId, Optional<String> replaced, Optional<String> replacesFragment, String firstLine) {
 
-        String id() {
-            return source.id();
-        }
-
-        boolean scan() {
-            return source.scan();
-        }
-
-        boolean cites(Doc other) {
+        boolean cites(Prepared other) {
             return replaced.isPresent() && replaced.equals(other.ownId);
         }
 
@@ -53,13 +51,16 @@ public final class DuplicateFinder {
         }
     }
 
+    private static final int SHINGLE_WORDS = 5;
+    private static final double THRESHOLD = 0.8;
+
     private DuplicateFinder() {
     }
 
     public static List<Duplicate> find(List<Candidate> candidates) {
-        Map<String, List<Doc>> byProject = new LinkedHashMap<>();
+        Map<String, List<Candidate>> byProject = new LinkedHashMap<>();
         for (Candidate c : candidates) {
-            byProject.computeIfAbsent(c.project() == null ? "" : c.project(), k -> new ArrayList<>()).add(prepare(c));
+            byProject.computeIfAbsent(c.project() == null ? "" : c.project(), k -> new ArrayList<>()).add(c);
         }
         List<Duplicate> out = new ArrayList<>();
         byProject.values().forEach(docs -> out.addAll(findInProject(docs)));
@@ -67,40 +68,54 @@ public final class DuplicateFinder {
         return out;
     }
 
-    private static Doc prepare(Candidate c) {
-        return new Doc(c, TextSimilarity.shingles(ProjectRules.normalize(c.text()), SHINGLE_WORDS),
-                DocumentFacts.literals(c.text()), DocumentFacts.guessType(c.text()), DocumentFacts.ownId(c.text()),
-                DocumentFacts.replacedId(c.text()));
+    private static List<Duplicate> findInProject(List<Candidate> docs) {
+        Map<String, Prepared> byId = new HashMap<>();
+        docs.forEach(c -> byId.put(c.id(), prepare(c)));
+        List<Signature> signatures = docs.stream().map(c -> signatureOf(byId.get(c.id()))).toList();
+        return pairs(signatures).stream().map(p -> judge(byId.get(p.first()), byId.get(p.second())))
+                .flatMap(Optional::stream).toList();
     }
 
-    private static List<Duplicate> findInProject(List<Doc> docs) {
-        Map<String, Doc> byId = new HashMap<>();
+    public static Signature sign(String id, boolean scan, String text) {
+        return new Signature(id, scan, TextSimilarity.minHash(shingles(text)), DocumentFacts.ownId(text),
+                DocumentFacts.replacedId(text));
+    }
+
+    private static Signature signatureOf(Prepared p) {
+        return new Signature(p.id(), p.scan(), TextSimilarity.minHash(p.shingles()), p.ownId(), p.replaced());
+    }
+
+    public static Prepared prepare(Candidate c) {
+        String text = c.text();
+        return new Prepared(c.id(), c.scan(), shingles(text), DocumentFacts.literals(text), DocumentFacts.guessType(text),
+                DocumentFacts.ownId(text), DocumentFacts.replacedId(text), DocumentFacts.replacesFragment(text),
+                text.strip().lines().findFirst().orElse(""));
+    }
+
+    private static long[] shingles(String text) {
+        return TextSimilarity.shingleHashes(ProjectRules.normalize(text), SHINGLE_WORDS);
+    }
+
+    /**
+     * Las parejas candidatas de los documentos de un mismo proyecto, en orden: las de las bandas MinHash y las de la
+     * propia póliza (la que cita a otra del proyecto, aunque los textos se parezcan poco). Con dos pólizas propias
+     * iguales gana la última de la lista.
+     */
+    public static List<IdPair> pairs(List<Signature> sameProject) {
         Map<String, long[]> signatures = new HashMap<>();
-        docs.forEach(d -> {
-            byId.put(d.id(), d);
-            signatures.put(d.id(), TextSimilarity.minHash(d.shingles()));
-        });
+        sameProject.forEach(d -> signatures.put(d.id(), d.minHash()));
         Set<IdPair> pairs = new TreeSet<>(Comparator.comparing(IdPair::first).thenComparing(IdPair::second));
         pairs.addAll(TextSimilarity.lshCandidates(signatures));
-        addCitations(docs, pairs);
-        List<Duplicate> out = new ArrayList<>();
-        for (IdPair p : pairs) {
-            classify(byId.get(p.first()), byId.get(p.second())).ifPresent(out::add);
-        }
-        return out;
-    }
-
-    /** Candidatas por la propia póliza: la que cita a otra del proyecto, aunque los textos se parezcan poco. */
-    private static void addCitations(List<Doc> docs, Set<IdPair> pairs) {
-        Map<String, Doc> owner = new HashMap<>();
-        docs.stream().filter(d -> !d.scan() && d.ownId().isPresent()).forEach(d -> owner.put(d.ownId().get(), d));
-        for (Doc d : docs) {
+        Map<String, Signature> owner = new HashMap<>();
+        sameProject.stream().filter(d -> !d.scan() && d.ownId().isPresent()).forEach(d -> owner.put(d.ownId().get(), d));
+        for (Signature d : sameProject) {
             d.replaced().map(owner::get).filter(o -> !o.id().equals(d.id()))
                     .ifPresent(o -> pairs.add(TextSimilarity.pair(d.id(), o.id())));
         }
+        return List.copyOf(pairs);
     }
 
-    private static Optional<Duplicate> classify(Doc a, Doc b) {
+    public static Optional<Duplicate> judge(Prepared a, Prepared b) {
         double sim = TextSimilarity.jaccard(a.shingles(), b.shingles());
         boolean sameType = a.type().equals(b.type());
         boolean cites = a.cites(b) || b.cites(a);
@@ -114,29 +129,29 @@ public final class DuplicateFinder {
         return sameType && !sameFacts && !(a.scan() && b.scan()) ? supersedes(a, b) : Optional.empty();
     }
 
-    private static Duplicate sameAsScan(Doc a, Doc b) {
+    private static Duplicate sameAsScan(Prepared a, Prepared b) {
         boolean aIsScan = a.scan() && (!b.scan() || a.id().compareTo(b.id()) > 0);
-        Doc scan = aIsScan ? a : b;
-        Doc original = aIsScan ? b : a;
+        Prepared scan = aIsScan ? a : b;
+        Prepared original = aIsScan ? b : a;
         String reason = scan.literals().entrySet().stream().filter(e -> original.literals().containsKey(e.getKey()))
-                .map(Map.Entry::getValue).findFirst().orElse(scan.source().text().strip().lines().findFirst().orElse(""));
+                .map(Map.Entry::getValue).findFirst().orElse(scan.firstLine());
         return new Duplicate(ProposalKind.SAME_AS_SCAN, scan.id(), original.id(), reason);
     }
 
     /** El que cita al otro lo sustituye; si no, el de fecha más reciente. Sin orden claro, no se propone nada. */
-    private static Optional<Duplicate> supersedes(Doc a, Doc b) {
+    private static Optional<Duplicate> supersedes(Prepared a, Prepared b) {
         if (a.cites(b) || b.cites(a)) {
-            Doc newer = a.cites(b) ? a : b;
-            Doc older = newer == a ? b : a;
-            String reason = DocumentFacts.replacesFragment(newer.source().text()).orElseThrow();
-            return Optional.of(new Duplicate(ProposalKind.SUPERSEDES, newer.id(), older.id(), reason));
+            Prepared newer = a.cites(b) ? a : b;
+            Prepared older = newer == a ? b : a;
+            return Optional.of(new Duplicate(ProposalKind.SUPERSEDES, newer.id(), older.id(),
+                    newer.replacesFragment().orElseThrow()));
         }
         int order = a.latestDate().orElse("").compareTo(b.latestDate().orElse(""));
         if (order == 0) {
             return Optional.empty();
         }
-        Doc newer = order > 0 ? a : b;
-        Doc older = newer == a ? b : a;
+        Prepared newer = order > 0 ? a : b;
+        Prepared older = newer == a ? b : a;
         return Optional.of(new Duplicate(ProposalKind.SUPERSEDES, newer.id(), older.id(),
                 newer.literals().get(newer.latestDate().orElseThrow())));
     }

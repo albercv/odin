@@ -24,6 +24,7 @@ import com.e2d.odin.application.intake.ImportProjectList;
 import com.e2d.odin.application.intake.IntakeFileResult;
 import com.e2d.odin.application.intake.ListProjectCandidates;
 import com.e2d.odin.application.intake.ProjectDecision;
+import com.e2d.odin.application.intake.RetryIntakeClassification;
 import com.e2d.odin.application.intake.StartIntake;
 import com.e2d.odin.domain.identity.Actor;
 import com.e2d.odin.domain.intake.IntakeBatch;
@@ -78,14 +79,17 @@ public class IntakeController {
     private final PlaceIntakeDocument placeDocument;
     private final CloseProjectList closeProjectList;
     private final OpenIntakeOriginal openOriginal;
+    private final RetryIntakeClassification retryClassification;
 
     public IntakeController(StartIntake start, ListOpenIntakeBatches openBatches, AddFileToIntake addFile, CloseIntakeUpload closeUpload,
             GetIntakeBatch get, ImportProjectList importList, ListProjectCandidates candidates,
             ConfirmProjectCandidates confirmCandidates, ListIntakeProposals proposals,
             ConfirmIntakeProposals confirmProposals, DecideIntakeProposal decideProposal,
             DiscardIntakeDocument discardDocument, ListUnplacedDocuments unplaced, PlaceIntakeDocument placeDocument,
-            CloseProjectList closeProjectList, OpenIntakeOriginal openOriginal, CloseIntakeBatch closeBatch) {
+            CloseProjectList closeProjectList, OpenIntakeOriginal openOriginal, CloseIntakeBatch closeBatch,
+            RetryIntakeClassification retryClassification) {
         this.closeBatch = closeBatch;
+        this.retryClassification = retryClassification;
         this.start = start;
         this.openBatches = openBatches;
         this.addFile = addFile;
@@ -198,6 +202,14 @@ public class IntakeController {
     public Responses.IntakeBatchView closeProjectList(@RequestAttribute(CurrentActor.ATTRIBUTE) Actor actor,
             @PathVariable UUID companyId, @PathVariable UUID batchId) {
         closeProjectList.execute(actor, new CompanyId(companyId), new IntakeBatchId(batchId));
+        return get(actor, companyId, batchId);
+    }
+
+    /** «Reintentar» la clasificación que falló o se cortó: la siguiente pasada la vuelve a hacer. 409 si no ha fallado. */
+    @PostMapping(BATCHES + "/{batchId}/classification/retry")
+    public Responses.IntakeBatchView retryClassification(@RequestAttribute(CurrentActor.ATTRIBUTE) Actor actor,
+            @PathVariable UUID companyId, @PathVariable UUID batchId) {
+        retryClassification.execute(actor, new CompanyId(companyId), new IntakeBatchId(batchId));
         return get(actor, companyId, batchId);
     }
 

@@ -87,6 +87,7 @@ import com.e2d.odin.application.identity.UserChanges;
 import com.e2d.odin.application.identity.UserNames;
 import com.e2d.odin.application.intake.AddFileToIntake;
 import com.e2d.odin.application.citation.LinkDocuments;
+import com.e2d.odin.application.intake.ClassificationProgress;
 import com.e2d.odin.application.intake.ClassifyIntake;
 import com.e2d.odin.application.intake.CloseIntakeBatch;
 import com.e2d.odin.application.intake.CloseIntakeUpload;
@@ -102,6 +103,7 @@ import com.e2d.odin.application.intake.IntakeEffects;
 import com.e2d.odin.application.intake.ListIntakeProposals;
 import com.e2d.odin.application.intake.ListOpenIntakeBatches;
 import com.e2d.odin.application.intake.ListProjectCandidates;
+import com.e2d.odin.application.intake.RetryIntakeClassification;
 import com.e2d.odin.application.intake.ListUnplacedDocuments;
 import com.e2d.odin.application.intake.OpenIntakeOriginal;
 import com.e2d.odin.application.intake.PlaceIntakeDocument;
@@ -844,13 +846,19 @@ public class UseCaseConfiguration {
         return new LinkDocuments(links, clock, batchSize);
     }
 
+    /** Lo escribe la clasificación y lo lee la vista del lote. */
+    @Bean
+    ClassificationProgress classificationProgress() {
+        return new ClassificationProgress();
+    }
+
     /** El proponente solo existe con odin.tagger.url: sin él, la clasificación usa solo las reglas. */
     @Bean
     ClassifyIntake classifyIntake(IntakeRepository intake, DocumentRepository documents,
             ObjectProvider<ProjectProposer> proposer, IdGenerator ids, InstallationSettings installationSettings,
-            Clock clock) {
+            Clock clock, ClassificationProgress progress) {
         return new ClassifyIntake(intake, documents, Optional.ofNullable(proposer.getIfAvailable()), ids,
-                installationSettings, clock);
+                installationSettings, clock, progress);
     }
 
     @Bean
@@ -874,8 +882,21 @@ public class UseCaseConfiguration {
     @Bean
     GetIntakeBatch getIntakeBatch(IntakeRepository intake, DocumentRepository documents,
             InstallationSettings installationSettings, IntakeSettings intakeSettings,
-            ReaderAvailability readerAvailability) {
-        return new GetIntakeBatch(intake, documents, installationSettings, intakeSettings, readerAvailability);
+            ReaderAvailability readerAvailability, ClassificationProgress progress) {
+        return new GetIntakeBatch(intake, documents, installationSettings, intakeSettings, readerAvailability,
+                progress);
+    }
+
+    @Bean
+    RetryIntakeClassification retryIntakeClassification(IntakeRepository intake,
+            PlatformTransactionManager transactionManager, AuditLog audit) {
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        return new RetryIntakeClassification(intake, audit) {
+            @Override
+            public IntakeBatch execute(Actor actor, CompanyId companyId, IntakeBatchId batchId) {
+                return transaction.execute(status -> super.execute(actor, companyId, batchId));
+            }
+        };
     }
 
     @Bean

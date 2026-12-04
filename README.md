@@ -45,6 +45,12 @@ Flujo habitual:
 
 - Para usarlo: Docker con Docker Compose.
 - Para desarrollar: Java 21 o superior, Maven y Node 24.
+- **Memoria de la API para la primera carga.** La clasificación lee y guarda por tandas de 100 documentos. Medido el 4 de diciembre de 2026 en un Mac M3 (Docker con 8 GB y 14 CPU), con el archivo ficticio de 3.003 ficheros (2.564 documentos leídos, unos 90 millones de caracteres):
+  - Terminó con 256 MB de heap, también en el peor caso, un lote sin ningún proyecto confirmado. Las propuestas fueron las mismas con 256 MB, 384 MB, 512 MB, 768 MB y 1 GB.
+  - El heap ocupado tras cada recolección llegó a unos 100 MB en el caso normal y a 266 MB en el peor caso.
+  - Lo que crece con el archivo es el mayor grupo de documentos de un mismo proyecto: los duplicados se buscan dentro de cada grupo. Sin proyectos confirmados, todo el lote es un solo grupo.
+  - Recomendado: 1 GB de heap, unas 4 veces lo que necesitó el peor caso medido. Java toma por defecto como heap la cuarta parte de la memoria que ve el contenedor (sin límite, la que tiene Docker): con 4 GB para Docker, la API tiene 1 GB. Archivos mayores no se han medido.
+  - Tiempo: unos 2 minutos y 20 segundos por cada 1.000 documentos leídos (ver la guía de la primera carga).
 
 ## Configuración
 

@@ -8,10 +8,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.LongStream;
 
 /**
  * Semejanza de textos del estudio de la primera carga (textlib.py): tejas, Jaccard, MinHash de 64 funciones y 32 bandas.
@@ -31,18 +31,41 @@ public final class TextSimilarity {
     private TextSimilarity() {
     }
 
-    /** Tejas de k palabras consecutivas; si hay k o menos palabras, una sola. */
-    public static Set<String> shingles(String norm, int k) {
+    /**
+     * Los hash64 de las tejas de k palabras consecutivas (si hay k o menos palabras, una sola), ordenados y sin repetir:
+     * 8 bytes por teja en lugar de un String (encargo 37). El Jaccard es el de las tejas salvo colisión de 64 bits.
+     */
+    public static long[] shingleHashes(String norm, int k) {
         String[] words = norm.isEmpty() ? new String[0] : norm.split(" ");
-        Set<String> out = new LinkedHashSet<>();
+        MessageDigest sha = sha256();
         if (words.length <= k) {
-            out.add(String.join(" ", words));
-            return out;
+            return new long[] {hash64(sha, String.join(" ", words))};
         }
+        long[] out = new long[words.length - k + 1];
         for (int i = 0; i + k <= words.length; i++) {
-            out.add(String.join(" ", Arrays.copyOfRange(words, i, i + k)));
+            out[i] = hash64(sha, String.join(" ", Arrays.copyOfRange(words, i, i + k)));
         }
-        return out;
+        return LongStream.of(out).sorted().distinct().toArray();
+    }
+
+    /** Jaccard de dos listas de hash ordenadas y sin repetir. */
+    public static double jaccard(long[] a, long[] b) {
+        if (a.length == 0 && b.length == 0) {
+            return 1.0;
+        }
+        long common = 0;
+        for (int i = 0, j = 0; i < a.length && j < b.length;) {
+            if (a[i] == b[j]) {
+                common++;
+                i++;
+                j++;
+            } else if (a[i] < b[j]) {
+                i++;
+            } else {
+                j++;
+            }
+        }
+        return (double) common / (a.length + b.length - common);
     }
 
     public static double jaccard(Set<?> a, Set<?> b) {
@@ -53,9 +76,9 @@ public final class TextSimilarity {
         return (double) common / (a.size() + b.size() - common);
     }
 
-    /** Firma MinHash: un hash por teja y 64 funciones lineales (a*h+b mod primo). */
-    public static long[] minHash(Set<String> shingles) {
-        long[] base = shingles.stream().mapToLong(s -> Long.remainderUnsigned(hash64(s), PRIME)).toArray();
+    /** Firma MinHash: el hash de cada teja y 64 funciones lineales (a*h+b mod primo). */
+    public static long[] minHash(long[] shingleHashes) {
+        long[] base = LongStream.of(shingleHashes).map(h -> Long.remainderUnsigned(h, PRIME)).toArray();
         long[] sig = new long[HASHES];
         for (int i = 0; i < HASHES; i++) {
             long min = Long.MAX_VALUE;
@@ -96,17 +119,20 @@ public final class TextSimilarity {
         long[][] out = new long[HASHES][2];
         for (int i = 0; i < HASHES; i++) {
             for (int j = 0; j < 2; j++) {
-                out[i][j] = Long.remainderUnsigned(hash64("13-" + i + "-" + j), PRIME - 1) + 1;
+                out[i][j] = Long.remainderUnsigned(hash64(sha256(), "13-" + i + "-" + j), PRIME - 1) + 1;
             }
         }
         return out;
     }
 
     /** Los primeros 8 bytes de SHA-256 (el estudio usa blake2b, que el JDK no trae; solo importa que sea fijo). */
-    private static long hash64(String s) {
+    private static long hash64(MessageDigest sha, String s) {
+        return ByteBuffer.wrap(sha.digest(s.getBytes(StandardCharsets.UTF_8))).getLong();
+    }
+
+    private static MessageDigest sha256() {
         try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
-            return ByteBuffer.wrap(d).getLong();
+            return MessageDigest.getInstance("SHA-256");
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }

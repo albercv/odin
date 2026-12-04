@@ -507,6 +507,59 @@ class IntakeControllerTest extends WebTestSupport {
         mvc.perform(get(batch).cookie(admin)).andExpect(jsonPath("$.projectListClosedAt").doesNotExist());
     }
 
+    private com.e2d.odin.domain.intake.IntakeBatchId failedClassification() throws Exception {
+        mvc.perform(post(batch + "/close-upload").cookie(admin)).andExpect(status().isOk());
+        var id = new com.e2d.odin.domain.intake.IntakeBatchId(java.util.UUID.fromString(batch.substring(batch.lastIndexOf('/') + 1)));
+        w.intake.save(w.intake.find(company, id).orElseThrow().failClassification(
+                com.e2d.odin.domain.intake.ClassificationFailureKind.OUT_OF_MEMORY, java.time.Instant.parse("2026-12-03T10:00:00Z")));
+        return id;
+    }
+
+    @Test
+    void aFailedClassificationIsShownAndItsAdminRetriesItOnce() throws Exception {
+        failedClassification();
+        mvc.perform(get(batch).cookie(admin)).andExpect(jsonPath("$.classificationFailure").value("OUT_OF_MEMORY"))
+                .andExpect(jsonPath("$.classificationFailedAt").value("2026-12-03T10:00:00Z"))
+                .andExpect(jsonPath("$.classificationStage").doesNotExist());
+        String retry = batch + "/classification/retry";
+
+        mvc.perform(post(retry).cookie(admin)).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("READING"))
+                .andExpect(jsonPath("$.classificationFailure").doesNotExist())
+                .andExpect(jsonPath("$.classificationFailedAt").doesNotExist());
+        mvc.perform(post(retry).cookie(admin)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("La clasificación no ha fallado"));
+    }
+
+    @Test
+    void retryingTheClassificationIsRefusedToAnotherCompanyAdminAndToAWorker() throws Exception {
+        failedClassification();
+        CompanyId otherCompany = newCompany();
+        Cookie other = adminCookie(Role.COMPANY_ADMIN, Optional.of(otherCompany));
+        String ownPath = "/v1/admin/companies/" + otherCompany.value() + "/intake-batches/"
+                + batch.substring(batch.lastIndexOf('/') + 1);
+
+        mvc.perform(post(batch + "/classification/retry").cookie(other)).andExpect(status().isForbidden());
+        mvc.perform(post(ownPath + "/classification/retry").cookie(other)).andExpect(status().isNotFound());
+        mvc.perform(post(batch + "/classification/retry").header("Authorization", workerKey(company)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get(batch).cookie(admin)).andExpect(jsonPath("$.classificationFailure").value("OUT_OF_MEMORY"));
+    }
+
+    @Test
+    void theProgressOfTheClassificationIsShownWhileItLasts() throws Exception {
+        var id = new com.e2d.odin.domain.intake.IntakeBatchId(java.util.UUID.fromString(batch.substring(batch.lastIndexOf('/') + 1)));
+        w.classificationProgress().advance(id, com.e2d.odin.application.intake.ClassificationProgress.Stage.PROPOSALS, 120,
+                2626, java.time.Instant.parse("2026-12-03T10:00:00Z"));
+
+        mvc.perform(get(batch).cookie(admin)).andExpect(jsonPath("$.classificationStage").value("PROPOSALS"))
+                .andExpect(jsonPath("$.classificationDone").value(120)).andExpect(jsonPath("$.classificationTotal").value(2626))
+                .andExpect(jsonPath("$.classificationUpdatedAt").value("2026-12-03T10:00:00Z"))
+                .andExpect(jsonPath("$.classificationFailure").doesNotExist());
+        w.classificationProgress().finish(id);
+        mvc.perform(get(batch).cookie(admin)).andExpect(jsonPath("$.classificationStage").doesNotExist())
+                .andExpect(jsonPath("$.classificationDone").doesNotExist());
+    }
+
     @Test
     void theAdminOpensTheOriginalOfAPendingDocumentOfTheBatchAndNobodyElseDoes() throws Exception {
         oneProposedOneUnplaced();

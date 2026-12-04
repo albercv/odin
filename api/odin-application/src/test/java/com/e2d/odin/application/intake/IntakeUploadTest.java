@@ -51,7 +51,7 @@ class IntakeUploadTest {
     private final CloseIntakeUpload close = new CloseIntakeUpload(intake, new InMemoryAuditLog());
     private final ReaderAvailability availability = new ReaderAvailability();
     private final GetIntakeBatch get = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-            new IntakeSettings(true), availability);
+            new IntakeSettings(true), availability, new ClassificationProgress());
     private final CompanyId company = Fixtures.company(orgs);
     private final CompanyId other = Fixtures.company(orgs);
     private final Actor admin = Actors.companyAdmin(company);
@@ -191,11 +191,11 @@ class IntakeUploadTest {
     @Test
     void warningsAppearOnlyWhenTheReaderOrTheLocalModelAreMissing() {
         GetIntakeBatch bare = new GetIntakeBatch(intake, docs, new InstallationSettings("t", false),
-                new IntakeSettings(false), availability);
+                new IntakeSettings(false), availability, new ClassificationProgress());
         GetIntakeBatch complete = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-                new IntakeSettings(true), availability);
+                new IntakeSettings(true), availability, new ClassificationProgress());
         GetIntakeBatch noModel = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-                new IntakeSettings(false), availability);
+                new IntakeSettings(false), availability, new ClassificationProgress());
 
         assertThat(bare.execute(admin, company, batch.id()).warnings())
                 .containsExactly(IntakeWarning.NO_READER, IntakeWarning.NO_LOCAL_MODEL);
@@ -206,7 +206,7 @@ class IntakeUploadTest {
     @Test
     void aReadingBatchWarnsUntilItsProjectListIsClosedEvenWithConfirmedCandidates() {
         GetIntakeBatch complete = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-                new IntakeSettings(true), availability);
+                new IntakeSettings(true), availability, new ClassificationProgress());
         assertThat(complete.execute(admin, company, batch.id()).warnings()).isEmpty();
         IntakeBatch reading = batch.startReading();
         intake.save(reading);
@@ -231,9 +231,9 @@ class IntakeUploadTest {
         Document text = Fixtures.document(docs, company, com.e2d.odin.domain.document.DocumentStatus.PROCESSING);
         docs.save(text.withIntake(batch.id(), "a/texto.pdf"));
         GetIntakeBatch withReader = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-                new IntakeSettings(true), availability);
+                new IntakeSettings(true), availability, new ClassificationProgress());
         GetIntakeBatch withoutReader = new GetIntakeBatch(intake, docs, new InstallationSettings("t", false),
-                new IntakeSettings(true), availability);
+                new IntakeSettings(true), availability, new ClassificationProgress());
 
         assertThat(withReader.execute(admin, company, batch.id()).counts().reading()).isEqualTo(2);
         assertThat(withoutReader.execute(admin, company, batch.id()).counts().reading()).isEqualTo(1);
@@ -245,7 +245,7 @@ class IntakeUploadTest {
         inBatch(com.e2d.odin.domain.document.DocumentStatus.FAILED, "a/fallido.pdf");
         inBatch(com.e2d.odin.domain.document.DocumentStatus.PENDING_READER, "a/escaneo.pdf");
         GetIntakeBatch withoutReader = new GetIntakeBatch(intake, docs, new InstallationSettings("t", false),
-                new IntakeSettings(true), availability);
+                new IntakeSettings(true), availability, new ClassificationProgress());
 
         for (GetIntakeBatch view : List.of(get, withoutReader)) {
             assertThat(view.execute(admin, company, batch.id()).counts().read()).isEqualTo(1);
@@ -256,7 +256,7 @@ class IntakeUploadTest {
     @Test
     void warnsThatTheReaderDoesNotRespondOnlyWithScansWaiting() {
         GetIntakeBatch withoutReader = new GetIntakeBatch(intake, docs, new InstallationSettings("t", false),
-                new IntakeSettings(true), availability);
+                new IntakeSettings(true), availability, new ClassificationProgress());
         availability.record(false);
         assertThat(get.execute(admin, company, batch.id()).warnings()).isEmpty();
 
@@ -266,7 +266,7 @@ class IntakeUploadTest {
         assertThat(withoutReader.execute(admin, company, batch.id()).warnings())
                 .doesNotContain(IntakeWarning.READER_NOT_RESPONDING);
         GetIntakeBatch unknown = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-                new IntakeSettings(true), new ReaderAvailability());
+                new IntakeSettings(true), new ReaderAvailability(), new ClassificationProgress());
         assertThat(unknown.execute(admin, company, batch.id()).warnings()).isEmpty();
 
         withdraw(scan);
@@ -276,7 +276,7 @@ class IntakeUploadTest {
     @Test
     void theReaderWarningGoesAfterTheLocalModelAndBeforeTheProjectList() {
         GetIntakeBatch noModel = new GetIntakeBatch(intake, docs, new InstallationSettings("t", true),
-                new IntakeSettings(false), availability);
+                new IntakeSettings(false), availability, new ClassificationProgress());
         inBatch(com.e2d.odin.domain.document.DocumentStatus.PENDING_READER, "a/escaneo.pdf");
         availability.record(false);
         intake.save(batch.startReading());

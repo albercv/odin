@@ -2,6 +2,9 @@ package com.e2d.odin.adapter.postgres;
 
 import com.e2d.odin.application.port.IntakeRepository;
 import com.e2d.odin.domain.intake.CandidateOrigin;
+import com.e2d.odin.domain.intake.ClassificationFailure;
+import com.e2d.odin.domain.intake.ClassificationFailureKind;
+import com.e2d.odin.domain.intake.ClassificationStatus;
 import com.e2d.odin.domain.intake.DecisionState;
 import com.e2d.odin.domain.intake.IntakeBatch;
 import com.e2d.odin.domain.intake.IntakeBatchId;
@@ -30,7 +33,8 @@ import java.util.function.Function;
 public class PostgresIntakeRepository implements IntakeRepository {
 
     private static final String BATCH_COLUMNS = "id, company_id, started_by, channel, state, created_at, closed_at, closed_by, "
-            + "already_there, discarded, project_list_closed_by, project_list_closed_at";
+            + "already_there, discarded, project_list_closed_by, project_list_closed_at, classification_started_at, "
+            + "classification_failed_at, classification_failure";
     private static final String PROPOSAL_COLUMNS = "id, company_id, batch_id, document_id, kind, target_project_id, "
             + "target_document_id, case_number, confidence, source, reason, state, decided_by, decided_at";
 
@@ -47,16 +51,24 @@ public class PostgresIntakeRepository implements IntakeRepository {
     public void save(IntakeBatch b) {
         tx.runInScope(CompanyScope.of(b.companyId()), ALL, jdbc -> jdbc.sql("""
                 INSERT INTO intake_batch (id, company_id, started_by, channel, state, created_at, closed_at, closed_by,
-                    project_list_closed_by, project_list_closed_at)
-                VALUES (:id, :company, :by, :channel, :state, :created, :closed, :closedBy, :listBy, :listAt)
+                    project_list_closed_by, project_list_closed_at, classification_started_at, classification_failed_at,
+                    classification_failure)
+                VALUES (:id, :company, :by, :channel, :state, :created, :closed, :closedBy, :listBy, :listAt, :started,
+                    :failedAt, :failure)
                 ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, closed_at = EXCLUDED.closed_at, closed_by = EXCLUDED.closed_by,
                     project_list_closed_by = EXCLUDED.project_list_closed_by,
-                    project_list_closed_at = EXCLUDED.project_list_closed_at""")
+                    project_list_closed_at = EXCLUDED.project_list_closed_at,
+                    classification_started_at = EXCLUDED.classification_started_at,
+                    classification_failed_at = EXCLUDED.classification_failed_at,
+                    classification_failure = EXCLUDED.classification_failure""")
                 .param("id", b.id().value()).param("company", b.companyId().value()).param("by", b.startedBy().value())
                 .param("channel", b.channel().name()).param("state", b.state().name())
                 .param("created", Sql.ts(b.createdAt())).param("closed", Sql.ts(b.closedAt())).param("closedBy", b.closedBy().map(UserId::value).orElse(null))
                 .param("listBy", b.projectListClosedBy().map(UserId::value).orElse(null))
-                .param("listAt", Sql.ts(b.projectListClosedAt())).update());
+                .param("listAt", Sql.ts(b.projectListClosedAt()))
+                .param("started", Sql.ts(b.classification().startedAt()))
+                .param("failedAt", Sql.ts(b.classification().failure().map(ClassificationFailure::at)))
+                .param("failure", b.classification().failure().map(f -> f.kind().name()).orElse(null)).update());
     }
 
     @Override
@@ -202,7 +214,15 @@ public class PostgresIntakeRepository implements IntakeRepository {
                 new UserId(Sql.uuid(rs, "started_by")), IntakeChannel.valueOf(rs.getString("channel")),
                 IntakeState.valueOf(rs.getString("state")), Sql.instant(rs, "created_at"),
                 Sql.optionalInstant(rs, "closed_at"), optional(rs, "closed_by", UserId::new), rs.getInt("already_there"), rs.getInt("discarded"),
-                optional(rs, "project_list_closed_by", UserId::new), Sql.optionalInstant(rs, "project_list_closed_at"));
+                optional(rs, "project_list_closed_by", UserId::new), Sql.optionalInstant(rs, "project_list_closed_at"),
+                classification(rs));
+    }
+
+    private static ClassificationStatus classification(ResultSet rs) throws SQLException {
+        String kind = rs.getString("classification_failure");
+        return new ClassificationStatus(Sql.optionalInstant(rs, "classification_started_at"),
+                Sql.optionalInstant(rs, "classification_failed_at")
+                        .map(at -> new ClassificationFailure(ClassificationFailureKind.valueOf(kind), at)));
     }
 
     private static ProjectCandidate candidate(ResultSet rs) throws SQLException {
