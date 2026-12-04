@@ -22,13 +22,13 @@ const pairGroup = { kind: 'SUPERSEDES', confidence: 'HIGH', projectId: 'p1', pro
 const openBatches = { batches: [{ id: 'b1', state: 'IN_REVIEW', channel: 'COMMAND', createdAt: '2026-11-13T10:00:00Z' }, { id: 'b0', state: 'IN_REVIEW', channel: 'COMMAND', createdAt: '2026-11-01T10:00:00Z' }] };
 const candidates = { candidates: [{ name: 'Calle Olmo 24', origin: 'IMPORTED', documentCount: 9, state: 'PROPOSED' }] };
 
-const show = (routes: Routes) => {
+const show = (routes: Routes, scannedDocumentsSupported = false) => {
   const calls = mockFetch({
     [`GET ${base}`]: () => openBatches, [batchRoute]: () => batch(), [`GET /v1/admin/companies/c1/projects`]: () => [obra, otra],
     [`GET ${base}/b1/project-candidates`]: () => candidates, [`GET ${base}/b1/proposals`]: () => ({ groups: [projectGroup, pairGroup] }),
     [`GET ${base}/b1/documents?unplaced=true`]: () => ({ documents: [] }), ...routes,
   });
-  renderWithProviders(<Intake companyId="c1" />);
+  renderWithProviders(<Intake companyId="c1" scannedDocumentsSupported={scannedDocumentsSupported} />);
   return calls;
 };
 const step = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
@@ -211,6 +211,75 @@ test('whenFinishingFindsNewCandidatesItSaysSoAndShowsThem', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Falta 1 candidato por decidir');
   expect(await screen.findByRole('button', { name: 'Crear Calle Olmo 24' })).toBeInTheDocument();
   expect(calls.filter((c) => c.key === `GET ${base}/b1/project-candidates`).length).toBeGreaterThan(1);
+});
+
+const withoutScans = `${closeList}?withoutScans=true`;
+const onlyScans = reading({ reading: 338, awaitingReader: 338 });
+
+test('withOnlyScansLeftToReadTheListCanBeClassifiedWithoutWaitingForThem', async () => {
+  const calls = show({ [batchRoute]: onlyScans, [`GET ${base}/b1/project-candidates`]: () => decided, [withoutScans]: () => batch({ state: 'READING' }) }, true);
+  const button = await screen.findByRole('button', { name: 'Clasificar sin esperar a los escaneos' });
+  expect(screen.getByText('Se clasifica lo que ya tiene texto. Los 338 escaneos se clasificarán cuando el lector los lea.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Lista terminada: clasificar' })).toBeDisabled();
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+  await waitFor(() => expect(called(calls, withoutScans)).toBe(true));
+  expect(called(calls, closeList)).toBe(false);
+});
+
+test('classifyingWithoutTheScansAlsoWaitsForEveryCandidateDecided', async () => {
+  show({ [batchRoute]: onlyScans }, true);
+  expect(await screen.findByText('Faltan 1 por decidir')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Clasificar sin esperar a los escaneos' })).toBeDisabled();
+});
+
+test.each([
+  ['other documents are still being read', reading({ reading: 5, awaitingReader: 2 }), true],
+  ['the installation has no reader', reading({ reading: 2, awaitingReader: 2 }), false],
+  ['nothing is left to read', reading(), true],
+])('thereIsNoClassifyWithoutScansWhen %s', async (_, route, scanned) => {
+  show({ [batchRoute]: route, [`GET ${base}/b1/project-candidates`]: () => decided }, scanned);
+  await screen.findByRole('button', { name: 'Lista terminada: clasificar' });
+  expect(screen.queryByRole('button', { name: 'Clasificar sin esperar a los escaneos' })).toBeNull();
+});
+
+const scansLeft = 'Quedan 338 escaneos por leer: se clasificarán cuando el lector los lea.';
+
+test.each([
+  ['reading', reading({ projectListClosedAt: '2026-11-13T11:00:00Z', awaitingReader: 338 })],
+  ['in review', () => batch({ awaitingReader: 338 })],
+])('withTheListFinishedItSaysHowManyScansAreLeftWhile %s', async (_, route) => {
+  show({ [batchRoute]: route });
+  expect(within(await screen.findByRole('region', { name: 'Avisos' })).getByText(scansLeft)).toBeInTheDocument();
+});
+
+test('aSingleScanLeftIsSaidInSingular', async () => {
+  show({ [batchRoute]: () => batch({ awaitingReader: 1 }) });
+  expect(within(await screen.findByRole('region', { name: 'Avisos' })).getByText('Queda 1 escaneo por leer: se clasificará cuando el lector lo lea.')).toBeInTheDocument();
+});
+
+test.each([
+  ['the list is not finished', reading({ awaitingReader: 338 })],
+  ['the batch is closed', () => batch({ state: 'CLOSED', awaitingReader: 338 })],
+])('noScansLeftNoticeWhen %s', async (_, route) => {
+  show({ [batchRoute]: route });
+  await screen.findByText('Subidos');
+  expect(screen.queryByText(/escaneos? por leer/)).toBeNull();
+});
+
+const noProposalsYet = 'Aún no hay propuestas: el lote se clasifica cuando termines la lista de proyectos y acabe la lectura. Hasta entonces salen aquí todos los documentos.';
+
+test('whileReadingUnplacedSaysThereAreNoProposalsYet', async () => {
+  show({ [batchRoute]: reading() });
+  await step('2. Proyectos');
+  expect(within(await screen.findByRole('region', { name: 'Sin ubicar' })).getByText(noProposalsYet)).toBeInTheDocument();
+});
+
+test('inReviewUnplacedDoesNotSayThereAreNoProposalsYet', async () => {
+  show({});
+  await step('2. Proyectos');
+  await screen.findByRole('region', { name: 'Sin ubicar' });
+  expect(screen.queryByText(noProposalsYet)).toBeNull();
 });
 
 test('aFinishedListShowsItAndOffersNoMoreChanges', async () => {
@@ -482,8 +551,13 @@ test('aBatchWhoseClassificationFailedOffersRetryAndReloadsTheBatch', async () =>
   expect(called(calls, retry)).toBe(true);
 });
 
-test('theClassificationIsShownOnlyWhileReading', async () => {
-  show({ [batchRoute]: () => batch({ classificationFailure: 'ERROR' }) });
+test('theClassificationIsShownInReviewForTheLatePass', async () => {
+  show({ [batchRoute]: () => batch({ classificationFailure: 'ERROR', classificationFailedAt: '2026-12-03T10:00:00Z' }) });
+  expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+});
+
+test('theClassificationIsNotShownOnceTheBatchIsClosed', async () => {
+  show({ [batchRoute]: () => batch({ state: 'CLOSED', classificationFailure: 'ERROR' }) });
   await screen.findByText('Subidos');
   expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
 });

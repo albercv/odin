@@ -14,7 +14,7 @@ import { useAction, useLoad } from './useLoad';
 import { usePagedList } from './usePagedList';
 import styles from './Intake.module.css';
 
-export type Step = { companyId: string; batchId: string; projects: S['ProjectView'][]; onChanged: () => void; batch?: S['IntakeBatchView'] };
+export type Step = { companyId: string; batchId: string; projects: S['ProjectView'][]; onChanged: () => void; batch?: S['IntakeBatchView']; scannedDocumentsSupported?: boolean };
 type Candidate = S['ProjectCandidateView'];
 type Decision = S['ProjectDecisionRequest'];
 type Decide = (decision: Decision) => void;
@@ -126,21 +126,30 @@ function CandidateList({ candidates, projects, decide, send }: { candidates: Can
 }
 
 const toRead = (n: number) => (n === 1 ? 'Aún queda 1 documento por leer' : `Aún quedan ${n} documentos por leer`);
+const scansLater = (n: number) => (n === 1 ? 'El escaneo se clasificará cuando el lector lo lea.' : `Los ${n} escaneos se clasificarán cuando el lector los lea.`);
 
-/** «Lista terminada»: only with every candidate decided and nothing left to read; the API checks it again (409). */
-function FinishList({ batch, undecided, finish }: { batch?: S['IntakeBatchView']; undecided: number; finish: () => void }) {
+type Finish = (withoutScans: boolean) => void;
+
+/**
+ * «Lista terminada»: only with every candidate decided and nothing left to read; the API checks it again (409).
+ * With only scans left and a reader to read them, the list can be finished without waiting for them (spec 6).
+ */
+function FinishList({ batch, undecided, scanned, finish }: { batch?: S['IntakeBatchView']; undecided: number; scanned: boolean; finish: Finish }) {
   if (!batch || batch.state !== 'READING') return null;
   const missing = undecided > 0 ? `Faltan ${undecided} por decidir` : batch.reading > 0 ? toRead(batch.reading) : undefined;
+  const onlyScans = scanned && batch.reading > 0 && batch.reading === batch.awaitingReader;
   return (
     <div className={styles.tools}>
-      <Button variant="primary" disabled={missing !== undefined} onClick={finish}>Lista terminada: clasificar</Button>
+      <Button variant="primary" disabled={missing !== undefined} onClick={() => finish(false)}>Lista terminada: clasificar</Button>
+      {onlyScans && <Button disabled={undecided > 0} onClick={() => finish(true)}>Clasificar sin esperar a los escaneos</Button>}
       {missing && <p>{missing}</p>}
+      {onlyScans && <p>{`Se clasifica lo que ya tiene texto. ${scansLater(batch.awaitingReader)}`}</p>}
     </div>
   );
 }
 
 /** Step 1: the list of projects (D6). Nothing is classified until the admin says the list is finished (spec 4.4). */
-export function IntakeCandidates({ companyId, batchId, projects, onChanged, batch }: Step) {
+export function IntakeCandidates({ companyId, batchId, projects, onChanged, batch, scannedDocumentsSupported = false }: Step) {
   const list = useLoad(() => intake.candidates(companyId, batchId), [companyId, batchId]);
   const t = useProjectTerms();
   const { error, act } = useAction();
@@ -148,7 +157,7 @@ export function IntakeCandidates({ companyId, batchId, projects, onChanged, batc
   const decide: Decide = (d) => run(() => intake.confirmCandidates(companyId, batchId, [d]));
   // a 409 may come with candidates just found in the texts, or after some chunks went through: reload the list either way
   const settle = async (fn: () => Promise<unknown>) => { const done = await act(fn); list.reload(); onChanged(); return done; };
-  const finish = () => settle(() => intake.closeList(companyId, batchId));
+  const finish: Finish = (withoutScans) => settle(() => intake.closeList(companyId, batchId, { withoutScans }));
   const send: Send = (decisions) => settle(() => sendInChunks(decisions, (chunk) => intake.confirmCandidates(companyId, batchId, chunk)));
   const candidates = list.data?.candidates ?? [];
   const closed = !!batch && (!!batch.projectListClosedAt || batch.state === 'IN_REVIEW' || batch.state === 'CLOSED');
@@ -160,7 +169,7 @@ export function IntakeCandidates({ companyId, batchId, projects, onChanged, batc
       <div className={styles.body}>
         {closed ? <p>{batch?.state === 'READING' ? 'Lista terminada: Odín está clasificando los documentos.' : 'Lista terminada.'}</p>
           : <label>Importar la lista de {t.many} <input type="file" accept=".csv,.txt" onChange={(e) => { const file = e.target.files?.[0]; if (file) run(() => intake.importList(companyId, batchId, file)); }} /></label>}
-        {!closed && list.data && <FinishList batch={batch} undecided={undecided} finish={finish} />}
+        {!closed && list.data && <FinishList batch={batch} undecided={undecided} scanned={scannedDocumentsSupported} finish={finish} />}
         <Notice message={list.error ?? error} />
       </div>
       {candidates.length === 0 && !list.error && <EmptyState title="Todavía no hay candidatos" />}

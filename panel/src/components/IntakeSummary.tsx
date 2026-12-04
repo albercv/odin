@@ -11,8 +11,15 @@ const proposed = (t: ProjectTerms): Record<string, string> => ({
 
 const pendingWarning = (n: number) => `${n === 1 ? '1 documento sigue pendiente y ningún trabajador lo ve' : `${n} documentos siguen pendientes y ningún trabajador los ve`}. «No lo sé» los deja ocultos, sin plazo.`;
 
+const scansLeft = (n: number) => (n === 1 ? 'Queda 1 escaneo por leer: se clasificará cuando el lector lo lea.' : `Quedan ${n} escaneos por leer: se clasificarán cuando el lector los lea.`);
+const listFinished = (batch: S['IntakeBatchView']) => batch.state === 'IN_REVIEW' || (batch.state === 'READING' && !!batch.projectListClosedAt);
+
 function Warnings({ batch }: { batch: S['IntakeBatchView'] }) {
-  const messages = [...batch.warnings.map((w) => w.message), ...(batch.pending > 0 ? [pendingWarning(batch.pending)] : [])];
+  const messages = [
+    ...batch.warnings.map((w) => w.message),
+    ...(listFinished(batch) && batch.awaitingReader > 0 ? [scansLeft(batch.awaitingReader)] : []),
+    ...(batch.pending > 0 ? [pendingWarning(batch.pending)] : []),
+  ];
   if (messages.length === 0) return null;
   return <section className={styles.warnings} aria-label="Avisos"><ul>{messages.map((m) => <li key={m}>{m}</li>)}</ul></section>;
 }

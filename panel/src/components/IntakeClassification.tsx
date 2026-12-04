@@ -21,7 +21,7 @@ const FAILURES: Record<string, string> = {
 
 type Props = { companyId: string; batch: S['IntakeBatchView']; onRetried: () => void };
 
-/** Where the classification of a batch being read is, or why it stopped. No time left: Odín does not know it. */
+/** Where the classification of a batch being read (or of the late pass in review) is, or why it stopped. No time left: Odín does not know it. */
 export function IntakeClassification({ companyId, batch, onRetried }: Props) {
   const { error, act } = useAction();
   const { classificationStage: stage, classificationDone: done, classificationTotal: total, classificationFailure: failure } = batch;

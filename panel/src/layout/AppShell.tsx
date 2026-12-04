@@ -81,7 +81,7 @@ function CompanyPage({ page, companyId, me, onPendingChanged }: CompanyPageProps
       {page === 'review' && <Review key={companyId} companyId={companyId} onPendingChanged={onPendingChanged} />}
       {page === 'usage' && <Usage key={companyId} companyId={companyId} />}
       {page === 'gaps' && <Gaps key={companyId} companyId={companyId} />}
-      {page === 'intake' && <Intake key={companyId} companyId={companyId} />}
+      {page === 'intake' && <Intake key={companyId} companyId={companyId} scannedDocumentsSupported={me.scannedDocumentsSupported} />}
     </>
   );
 }
