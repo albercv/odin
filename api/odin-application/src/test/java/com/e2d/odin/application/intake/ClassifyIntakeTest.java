@@ -44,6 +44,8 @@ class ClassifyIntakeTest {
 
     private static final String OLMO = "Calle Olmo 24";
     private static final String HAYA = "Calle Haya 2";
+    private static final String AMBIGUOUS = "Informe general\nUna linea\nOtra linea\nObras en " + OLMO
+            + " del bloque\nY tambien en " + HAYA + " del patio";
     private static final String OLMO_TEXT = "Comunidad: Comunidad de Propietarios Calle Olmo 24\nActa de la junta de marzo";
 
     private final InMemoryOrganizationRepository orgs = new InMemoryOrganizationRepository();
@@ -57,7 +59,7 @@ class ClassifyIntakeTest {
             return super.intakeReadyDocuments(c, b, afterSeq, limit);
         }
     };
-    private final InMemoryIntakeRepository intake = new InMemoryIntakeRepository();
+    private final InMemoryIntakeRepository intake = new InMemoryIntakeRepository(docs);
     private final SequenceIdGenerator ids = new SequenceIdGenerator();
     private final List<String> asked = new ArrayList<>();
     private Optional<String> modelAnswer = Optional.empty();
@@ -181,6 +183,31 @@ class ClassifyIntakeTest {
                 .containsExactlyInAnyOrder(ready.id(), done.id()).doesNotContain(sinceDecided.id());
     }
 
+    /** Encargo 39: la fila de cada documento, sin texto, es la marca de «ya clasificado»; la firma va también en los ambiguos. */
+    @Test
+    void theFirstPassLeavesARowForEveryDocumentAmbiguousOnesIncluded() {
+        confirmed(OLMO, olmoId);
+        confirmed(HAYA, hayaId);
+        Document olmo = pending("a/uno.pdf", OLMO_TEXT);
+        Document none = pending("a/dos.pdf", "Hola, esto es una carta");
+        Document ambiguous = pending("a/tres.pdf", AMBIGUOUS);
+        Document card = pending("a/caso.pdf", "FICHA DE CASO\nCaso 2024-342\nGoteras en " + OLMO);
+        Document scan = pending(batch, "a/escaneo.pdf", OLMO_TEXT, "unlimited-ocr-2", DocumentStatus.READY);
+
+        classify(false).execute();
+
+        String olmoGroup = olmoId.value().toString();
+        assertThat(intake.classifiedRows()).extracting(r -> r.id(), r -> r.group(), r -> r.caseNumber(), r -> r.scan())
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple(olmo.id(), Optional.of(olmoGroup),
+                                Optional.empty(), false),
+                        org.assertj.core.groups.Tuple.tuple(none.id(), Optional.of(""), Optional.empty(), false),
+                        org.assertj.core.groups.Tuple.tuple(ambiguous.id(), Optional.empty(), Optional.empty(), false),
+                        org.assertj.core.groups.Tuple.tuple(card.id(), Optional.of(olmoGroup), Optional.of("2024-342"),
+                                false),
+                        org.assertj.core.groups.Tuple.tuple(scan.id(), Optional.of(olmoGroup), Optional.empty(), true));
+        assertThat(intake.classifiedRows()).allSatisfy(r -> assertThat(r.signature()).isPresent());
+    }
+
     @Test
     void classifyingSavesTheDocumentTypeAndLeavesUnrecognisedOnesWithout() {
         confirmed(OLMO, olmoId);
@@ -257,8 +284,9 @@ class ClassifyIntakeTest {
         assertThat(asked).hasSize(1);
     }
 
+    /** Con el modelo y la cola del lector ocupada por otros documentos, un lote sin escaneos propios espera, como antes. */
     @Test
-    void theModelIsNotAskedWhileTheReaderQueueHasDocumentsAndTheBatchWaits() {
+    void withoutScansPendingItStillWaits() {
         confirmed(OLMO, olmoId);
         pending("a/uno.pdf", "Carta sin proyecto en el texto");
         Fixtures.document(docs, company, DocumentStatus.PENDING_READER);
@@ -269,6 +297,27 @@ class ClassifyIntakeTest {
         assertThat(asked).isEmpty();
         assertThat(proposals(ProposalKind.PROJECT)).isEmpty();
         assertThat(state()).isEqualTo(IntakeState.READING);
+    }
+
+    /** Encargo 39: con escaneos propios por leer, el lote no espera al lector; se clasifica solo con las reglas. */
+    @Test
+    void withScansPendingAndTheReaderQueueBusyTheBatchIsClassifiedWithRulesOnly() {
+        confirmed(OLMO, olmoId);
+        confirmed(HAYA, hayaId);
+        pending("a/uno.pdf", "Carta sin proyecto en el texto");
+        Document ambiguous = pending("a/dos.pdf", AMBIGUOUS);
+        pending(batch, "a/escaneo.pdf", "", "stub", DocumentStatus.PENDING_READER);
+        modelAnswer = Optional.of(OLMO);
+
+        classify(true).execute();
+
+        assertThat(asked).isEmpty();
+        assertThat(state()).isEqualTo(IntakeState.IN_REVIEW);
+        assertThat(proposals(ProposalKind.PROJECT)).hasSize(2).allSatisfy(p -> {
+            assertThat(p.documentId()).isEqualTo(ambiguous.id());
+            assertThat(p.confidence()).isEqualTo(ProposalConfidence.LOW);
+            assertThat(p.source()).isEqualTo(ProposalSource.RULES);
+        });
     }
 
     @Test
