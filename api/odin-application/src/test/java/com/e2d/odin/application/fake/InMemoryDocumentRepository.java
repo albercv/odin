@@ -256,12 +256,8 @@ public class InMemoryDocumentRepository implements DocumentRepository {
     }
 
     @Override
-    public List<String> intakeTexts(CompanyId companyId, IntakeBatchId batchId) {
-        return documents.values().stream().filter(d -> d.companyId().equals(companyId)
-                && d.intakeBatchId().equals(Optional.of(batchId)) && !d.withdrawn()
-                && d.status() == DocumentStatus.READY)
-                .map(d -> pagesOf(d.id()).stream().map(DocumentPage::text).collect(java.util.stream.Collectors.joining("\n")))
-                .toList();
+    public List<IntakeDocument> intakeTexts(CompanyId companyId, IntakeBatchId batchId, long afterSeq, int limit) {
+        return counted(readDocuments(companyId, batchId).filter(d -> d.seq() > afterSeq).limit(limit).toList());
     }
 
     /** Cuántos documentos devolvió como mucho una sola lectura de textos de la clasificación. */
@@ -285,9 +281,16 @@ public class InMemoryDocumentRepository implements DocumentRepository {
     }
 
     private java.util.stream.Stream<IntakeDocument> readyDocuments(CompanyId companyId, IntakeBatchId batchId) {
+        Set<DocumentId> pending = documents.values().stream().filter(Document::intakePending).map(Document::id)
+                .collect(Collectors.toSet());
+        return readDocuments(companyId, batchId).filter(d -> pending.contains(d.id()));
+    }
+
+    /** Los documentos ya leídos y sin retirar del lote, pendientes o no, en orden de llegada. */
+    private java.util.stream.Stream<IntakeDocument> readDocuments(CompanyId companyId, IntakeBatchId batchId) {
         List<DocumentId> order = List.copyOf(documents.keySet());
         return documents.values().stream().filter(d -> d.companyId().equals(companyId)
-                && d.intakeBatchId().equals(Optional.of(batchId)) && !d.withdrawn() && d.intakePending()
+                && d.intakeBatchId().equals(Optional.of(batchId)) && !d.withdrawn()
                 && d.status() == DocumentStatus.READY)
                 .map(d -> new IntakeDocument(d.id(), order.indexOf(d.id()) + 1L, d.intakePath(), pagesOf(d.id()).stream()
                         .map(DocumentPage::text).collect(java.util.stream.Collectors.joining("\n")),
