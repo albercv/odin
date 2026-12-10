@@ -82,6 +82,10 @@ public class OAuthAuthorizeController {
         try {
             authorize.checkRedirect(params.toRequest());
         } catch (OAuthError e) {
+            if (!settings.allowsRedirect(params.redirectUri())) {
+                RejectedRedirects.log("autorización", java.util.Collections.singletonList(params.redirectUri()),
+                        settings);
+            }
             return Optional.of(AuthorizePage.invalid());
         }
         try {
