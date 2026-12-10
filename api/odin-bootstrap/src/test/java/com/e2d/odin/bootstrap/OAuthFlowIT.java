@@ -118,6 +118,16 @@ class OAuthFlowIT {
     }
 
     @Test
+    void defaultConfigurationConnectsClaudeAndNotYetChatGpt() {
+        // ChatGPT entra en la lista por defecto solo tras su piloto (D-140).
+        assertThat(api.post("/oauth/register", map("redirect_uris", List.of(CALLBACK))).status()).isEqualTo(201);
+        Reply chatGpt = api.post("/oauth/register",
+                map("redirect_uris", List.of("https://chatgpt.com/connector_platform_oauth_redirect")));
+        assertThat(chatGpt.status()).isEqualTo(400);
+        assertThat(chatGpt.json().get("error").asString()).isEqualTo("invalid_redirect_uri");
+    }
+
+    @Test
     void eachGrantSeesOnlyItsProjects() {
         String pinar = project("Comunidad Pinar");
         String robles = project("Comunidad Robles");
