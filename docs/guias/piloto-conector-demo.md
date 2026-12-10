@@ -14,7 +14,7 @@ Para SERVER-PRO. **Nada de esto se ejecuta sin el sí del propietario**, y cada 
 
 - `ODIN_OAUTH_ISSUER=https://<dominio público de la demo>`: el mismo origen que el panel, https y sin barra final.
 - `ODIN_MCP_INTERNAL_TOKEN`: generarlo en el servidor (`openssl rand -hex 32`) y escribirlo en el `.env` sin mostrarlo.
-- `ODIN_OAUTH_REDIRECT_URIS`: no ponerla. Por defecto vale solo `https://claude.ai/api/mcp/auth_callback`.
+- `ODIN_OAUTH_REDIRECT_URIS`: no ponerla. Por defecto valen la de Claude (`https://claude.ai/api/mcp/auth_callback`) y la de ChatGPT (`https://chatgpt.com/connector_platform_oauth_redirect`).
 
 ## 2. Nginx del servidor (delante del panel, con el certificado)
 

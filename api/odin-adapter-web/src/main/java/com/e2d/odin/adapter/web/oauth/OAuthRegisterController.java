@@ -1,5 +1,6 @@
 package com.e2d.odin.adapter.web.oauth;
 
+import com.e2d.odin.application.oauth.OAuthSettings;
 import com.e2d.odin.application.oauth.RegisterClient;
 import com.e2d.odin.application.oauth.RegisteredClient;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -26,15 +27,18 @@ public class OAuthRegisterController {
     }
 
     private final RegisterClient register;
+    private final OAuthSettings settings;
     private final Clock clock;
 
-    public OAuthRegisterController(RegisterClient register, Clock clock) {
+    public OAuthRegisterController(RegisterClient register, OAuthSettings settings, Clock clock) {
         this.register = register;
+        this.settings = settings;
         this.clock = clock;
     }
 
     @PostMapping("/oauth/register")
     public ResponseEntity<Map<String, Object>> register(@RequestBody RegistrationRequest request) {
+        RejectedRedirects.log("registro", request.redirectUris(), settings);
         RegisteredClient client = register.execute(request.redirectUris(),
                 Optional.ofNullable(request.tokenEndpointAuthMethod()));
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("client_id", client.clientId(),
