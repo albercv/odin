@@ -30,7 +30,7 @@ Cada persona entra con su clave, así que cada una ve solo las comunidades a las
 
 ## Qué ve el trabajador
 
-1. Al pulsar **Conectar** se abre una página de Odín titulada «Conectar Odín». Dice con qué se va a conectar («Vas a conectar Odín con claude.ai») y pide la clave de acceso.
+1. Al pulsar **Conectar** se abre una página de Odín titulada «Conectar Odín». Dice con qué se va a conectar («Vas a conectar Odín con Claude») y pide la clave de acceso.
 2. Pega la clave y pulsa **Conectar**. Vuelve a Claude con el conector activo.
 3. Claude no ve la clave: recibe un permiso propio, que deja de valer si se revoca la clave.
 4. En el chat, Claude usa las herramientas de Odín (buscar, leer una página, comprobar una cita…) con lo que esa persona puede ver.
