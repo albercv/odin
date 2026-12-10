@@ -64,10 +64,15 @@ Si algo no da lo esperado: vuelta atrás (A.4) y avisar al CTO.
 - **Al terminar, pase o no pase,** se revocan en el panel las claves de Marta y Javier usadas en el piloto y se emiten otras para la fase B de Claude. Así no queda vivo ningún permiso de ChatGPT. Deshacer el código no corta un permiso que ya existe: lo corta revocar la clave.
 - **Si pasa,** el commit se queda en la demo.
 - **Si no pasa, o hay que deshacer:**
-  - **en el servidor:** volver a poner la imagen `:antes-chatgpt` de `api` y `up -d api`, sin construir. Después, `git checkout d9cb20ab`;
+  - **en el servidor, en este orden:**
+    1. primero el código: `git checkout d9cb20ab`. Si se arranca `api` con el `compose.yaml` del commit nuevo, compose le pasa la lista nueva, con ChatGPT, aunque la imagen sea la vieja;
+    2. después, volver a poner la imagen `:antes-chatgpt` de `api` y arrancarla sin construir: `up -d --no-deps --no-build --force-recreate api`;
   - **en git:** un PR a `feature/prueba-cliente` con `git revert` del commit unido;
   - **la base no se toca:** el cambio no tiene migraciones;
-  - **después, comprobar** que Claude sigue dando 201 en `/oauth/register` y que `/mcp` sin token da 401.
+  - **después, comprobar:**
+    - el alta con la vuelta de ChatGPT da **400**, que es lo que demuestra que la vuelta atrás ha funcionado;
+    - Claude sigue dando 201 en `/oauth/register`;
+    - `/mcp` sin token da 401.
 
 ## B. Para el propietario, en su ChatGPT Plus
 
