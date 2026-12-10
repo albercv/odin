@@ -12,8 +12,8 @@ Las peticiones van de ChatGPT al servidor de Odín de la empresa. E2D no está e
 - **La clave personal del trabajador** (empieza por `odin_`). La emite el administrador de Odín en el panel, en la ficha de la persona. Es la misma que para Claude.
 - **En Odín:**
   - el conector encendido (`ODIN_OAUTH_ISSUER`);
-  - la vuelta de ChatGPT, `https://chatgpt.com/connector_platform_oauth_redirect`, en `ODIN_OAUTH_REDIRECT_URIS`, junto a la de Claude.
-  - Hasta que pase su piloto, ChatGPT no viene activado por defecto (D-140). Si falta la vuelta, ChatGPT no consigue registrarse, y el registro de la API lo dice: «Conector OAuth: dirección de vuelta no permitida en registro: […]». Ahí sale la vuelta que mandó, sin datos de la petición.
+  - la vuelta de ChatGPT, `https://chatgpt.com/connector_platform_oauth_redirect`. Viene permitida por defecto, junto a la de Claude (D-140). Solo falta si la instalación pone `ODIN_OAUTH_REDIRECT_URIS` sin ella.
+  - Si falta la vuelta, ChatGPT no consigue registrarse, y el registro de la API lo dice: «Conector OAuth: dirección de vuelta no permitida en registro: […]». Ahí sale la vuelta que mandó, sin datos de la petición.
 - **Un plan de ChatGPT que admita servidores MCP propios,** y siempre desde la web, no desde el móvil:
   - según la ayuda de OpenAI: Business, Enterprise y Edu;
   - **Plus también:** el propietario lo vio el 10-12-2026 en su cuenta;

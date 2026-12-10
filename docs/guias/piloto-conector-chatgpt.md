@@ -6,22 +6,29 @@ Sigue al piloto con Claude (`piloto-conector-demo.md`), que **no se puede romper
 
 **Orden:**
 
-1. SERVER-PRO hace A.1 y A.2.
+1. SERVER-PRO hace A.1 y A.2, con el sí del propietario.
 2. El propietario hace B.
 3. SERVER-PRO hace A.3 y, al final, A.4.
 
 ## A. Para SERVER-PRO
 
-### A.1 Configuración (con el sí del propietario)
+### A.1 Despliegue (con el sí del propietario)
 
-- Anotar el commit que corre la demo (`git rev-parse HEAD`; debería ser `feature/prueba-cliente`, d9cb20ab) y hacer una copia de `deploy/.env`.
-- En `deploy/.env`, añadir o cambiar, **manteniendo la de Claude**, sin espacios:
+La vuelta de ChatGPT viene en el código, en la lista por defecto (D-140). El código llega a `feature/prueba-cliente` en **un solo commit** (D-141), para poder deshacerlo de una vez. No se edita la lista a mano.
 
-  `ODIN_OAUTH_REDIRECT_URIS=https://claude.ai/api/mcp/auth_callback,https://chatgpt.com/connector_platform_oauth_redirect`
+**Antes:**
 
-- No tocar `ODIN_OAUTH_ISSUER` ni `ODIN_MCP_INTERNAL_TOKEN`.
-- **Reiniciar solo `api`,** con la orden de siempre (`up -d api`). El nginx no cambia: `/mcp`, `/.well-known/oauth-` y `/oauth/` ya están publicados para Claude.
-- No hace falta código nuevo. Con el código de la demo, la página de la clave dirá «chatgpt.com» y no «ChatGPT», y una vuelta rechazada no queda en el registro de la API. Las dos cosas llegan con `feature/conector-otras-ias`, que va a `develop` solo con el sí del propietario.
+- Anotar el commit que corre la demo (`git rev-parse HEAD`); tiene que ser `d9cb20ab`.
+- **Comprobar que `ODIN_OAUTH_REDIRECT_URIS` no está en `deploy/.env`.** Si está, parar y avisar: manda sobre la lista del código, y deshacer el commit ya no bastaría.
+- Hacer una copia de `deploy/.env`.
+- Etiquetar la imagen actual de `api` como `:antes-chatgpt`, para poder volver sin construir.
+
+**Desplegar:**
+
+- `git fetch` y pasar al commit unido.
+- Construir **solo `api`** y arrancarlo con `up -d api`. `mcp-http`, el panel y postgres no cambian.
+- No tocar `ODIN_OAUTH_ISSUER` ni `ODIN_MCP_INTERNAL_TOKEN`. El nginx no cambia: `/mcp`, `/.well-known/oauth-` y `/oauth/` ya están publicados para Claude.
+- Con este código, la página de la clave dice «ChatGPT», y una vuelta rechazada queda en el registro de la API («Conector OAuth: dirección de vuelta no permitida en …»), sin datos de la petición.
 
 ### A.2 Comprobaciones antes del propietario (solo estados)
 
@@ -32,8 +39,13 @@ Altas de registro dinámico (`POST https://odin.evolve2digital.com/oauth/registe
 | `["https://chatgpt.com/connector_platform_oauth_redirect"]` | 201 |
 | `["https://claude.ai/api/mcp/auth_callback"]`: Claude no cambia | 201 |
 | `["https://chatgpt.com/connector/oauth/prueba"]` | 400, `invalid_redirect_uri` |
+| `["https://evil.example/cb"]` | 400, y una línea de vuelta rechazada en el registro de la API |
 
-Y `GET https://odin.evolve2digital.com/.well-known/oauth-authorization-server` sigue con `authorization_response_iss_parameter_supported: true`.
+Y además:
+
+- `GET https://odin.evolve2digital.com/.well-known/oauth-authorization-server` sigue con `authorization_response_iss_parameter_supported: true`;
+- `POST /mcp` sin token da 401;
+- el panel da 200.
 
 Si algo no da lo esperado: vuelta atrás (A.4) y avisar al CTO.
 
@@ -49,9 +61,13 @@ Si algo no da lo esperado: vuelta atrás (A.4) y avisar al CTO.
 
 ### A.4 Al terminar, y vuelta atrás
 
-- **Al terminar, pase o no pase,** se revocan en el panel las claves de Marta y Javier usadas en el piloto y se emiten otras para la fase B de Claude. Así no queda vivo ningún permiso de ChatGPT. Quitar la vuelta no corta un permiso que ya existe: lo corta revocar la clave.
-- **Si pasa:** la vuelta de ChatGPT se queda en `deploy/.env` (D-140: activada por defecto en cuanto pase el piloto). El CTO la pasa a la lista por defecto del código.
-- **Si no pasa, o hay que deshacer:** restaurar la copia de `deploy/.env` y reiniciar `api`. Claude sigue con su vuelta, como antes.
+- **Al terminar, pase o no pase,** se revocan en el panel las claves de Marta y Javier usadas en el piloto y se emiten otras para la fase B de Claude. Así no queda vivo ningún permiso de ChatGPT. Deshacer el código no corta un permiso que ya existe: lo corta revocar la clave.
+- **Si pasa,** el commit se queda en la demo.
+- **Si no pasa, o hay que deshacer:**
+  - **en el servidor:** volver a poner la imagen `:antes-chatgpt` de `api` y `up -d api`, sin construir. Después, `git checkout d9cb20ab`;
+  - **en git:** un PR a `feature/prueba-cliente` con `git revert` del commit unido;
+  - **la base no se toca:** el cambio no tiene migraciones;
+  - **después, comprobar** que Claude sigue dando 201 en `/oauth/register` y que `/mcp` sin token da 401.
 
 ## B. Para el propietario, en su ChatGPT Plus
 

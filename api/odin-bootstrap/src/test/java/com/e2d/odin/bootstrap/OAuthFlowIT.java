@@ -118,13 +118,19 @@ class OAuthFlowIT {
     }
 
     @Test
-    void defaultConfigurationConnectsClaudeAndNotYetChatGpt() {
-        // ChatGPT entra en la lista por defecto solo tras su piloto (D-140).
-        assertThat(api.post("/oauth/register", map("redirect_uris", List.of(CALLBACK))).status()).isEqualTo(201);
-        Reply chatGpt = api.post("/oauth/register",
-                map("redirect_uris", List.of("https://chatgpt.com/connector_platform_oauth_redirect")));
-        assertThat(chatGpt.status()).isEqualTo(400);
-        assertThat(chatGpt.json().get("error").asString()).isEqualTo("invalid_redirect_uri");
+    void defaultConfigurationConnectsClaudeAndChatGptOnly() {
+        // Claude y ChatGPT, activadas por defecto (D-140, D-141); cualquier otra vuelta, fuera.
+        assertThat(registerWith(CALLBACK).status()).isEqualTo(201);
+        assertThat(registerWith("https://chatgpt.com/connector_platform_oauth_redirect").status()).isEqualTo(201);
+        for (String foreign : List.of("https://evil.example/cb", "https://chatgpt.com/connector/oauth/prueba")) {
+            Reply rejected = registerWith(foreign);
+            assertThat(rejected.status()).isEqualTo(400);
+            assertThat(rejected.json().get("error").asString()).isEqualTo("invalid_redirect_uri");
+        }
+    }
+
+    private Reply registerWith(String redirectUri) {
+        return api.post("/oauth/register", map("redirect_uris", List.of(redirectUri)));
     }
 
     @Test
