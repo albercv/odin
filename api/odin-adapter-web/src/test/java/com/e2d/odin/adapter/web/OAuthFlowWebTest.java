@@ -14,10 +14,14 @@ import java.net.URI;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
+@ExtendWith(OutputCaptureExtension.class)
 class OAuthFlowWebTest extends WebTestSupport {
 
     static final String VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
@@ -78,11 +82,11 @@ class OAuthFlowWebTest extends WebTestSupport {
     }
 
     @Test
-    void authorizePageShowsRedirectHostAndEscapesState() throws Exception {
+    void authorizePageNamesTheAiAndEscapesState() throws Exception {
         mvc.perform(withParams(get("/oauth/authorize"), with(authorizeParams(), "state", "\"><script>x</script>")))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
-                .andExpect(content().string(containsString("claude.ai")))
+                .andExpect(content().string(containsString("Vas a conectar Odín con <strong>Claude</strong>")))
                 .andExpect(content().string(containsString("name=\"access_key\"")))
                 .andExpect(content().string(not(containsString("<script>x"))))
                 .andExpect(header().string("X-Frame-Options", "DENY"))
@@ -90,6 +94,38 @@ class OAuthFlowWebTest extends WebTestSupport {
                 .andExpect(header().string("Content-Security-Policy",
                         containsString("form-action 'self' https://claude.ai")))
                 .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")));
+    }
+
+    @Test
+    void registerLogsForeignRedirectWithoutQuery(CapturedOutput output) throws Exception {
+        mvc.perform(post("/oauth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"redirect_uris\":[\"https://chatgpt.com/connector/oauth/abc123?x=secreto\"]}"))
+                .andExpect(status().isBadRequest());
+        assertThat(output).contains("dirección de vuelta no permitida en registro")
+                .contains("https://chatgpt.com/connector/oauth/abc123").doesNotContain("secreto");
+    }
+
+    @Test
+    void registerWithAllowedRedirectLogsNothing(CapturedOutput output) throws Exception {
+        mvc.perform(post("/oauth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"redirect_uris\":[\"" + TestWiring.CALLBACK + "\"]}")).andExpect(status().isCreated());
+        assertThat(output).doesNotContain("dirección de vuelta no permitida");
+    }
+
+    @Test
+    void authorizeLogsForeignRedirectWithoutSecrets(CapturedOutput output) throws Exception {
+        mvc.perform(withParams(post("/oauth/authorize"), with(with(with(authorizeParams(), "redirect_uri",
+                "https://ia.ejemplo.test/vuelta?code=c0d1go"), "state", "estado-secreto"), "access_key",
+                "odin_clave-ficticia"))).andExpect(status().isBadRequest());
+        assertThat(output).contains("dirección de vuelta no permitida en autorización")
+                .contains("https://ia.ejemplo.test/vuelta").doesNotContain("estado-secreto")
+                .doesNotContain("odin_clave-ficticia").doesNotContain("c0d1go");
+    }
+
+    @Test
+    void authorizeWithAllowedRedirectAndBlankClientLogsNothing(CapturedOutput output) throws Exception {
+        mvc.perform(withParams(get("/oauth/authorize"), with(authorizeParams(), "client_id", "")));
+        assertThat(output).doesNotContain("dirección de vuelta no permitida");
     }
 
     @Test
