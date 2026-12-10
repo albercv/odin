@@ -59,7 +59,8 @@ final class AuthorizePage {
                 .collect(Collectors.joining("\n"));
         String message = error == null ? "" : "<p class=\"error\" role=\"alert\">" + escape(error) + "</p>";
         URI redirect = URI.create(params.redirectUri());
-        String body = FORM.formatted(escape(KnownAssistants.nameFor(params.redirectUri()).orElse(redirect.getHost())), message, hidden);
+        String assistant = KnownAssistants.nameFor(params.redirectUri()).orElse(redirect.getHost());
+        String body = FORM.formatted(escape(assistant), message, hidden);
         return html(status, "'self' " + redirect.getScheme() + "://" + redirect.getRawAuthority(), body);
     }
 

@@ -6,7 +6,10 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Deja en el log las vueltas rechazadas, sin consulta ni fragmento (pueden llevar state o códigos), para que quien administra vea qué envía la IA. */
+/**
+ * Deja en el log las vueltas rechazadas, sin consulta ni fragmento (pueden llevar state o códigos), para que quien
+ * administra vea qué envía la IA.
+ */
 final class RejectedRedirects {
 
     private static final Logger LOG = LoggerFactory.getLogger(RejectedRedirects.class);
