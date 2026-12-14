@@ -14,7 +14,7 @@ final class DatabaseCredentialsFailureAnalyzer extends AbstractFailureAnalyzer<S
     private static final String ACTION = "Las claves de la base se fijan en el primer arranque y no cambian al editar "
             + "deploy/.env. En una instalación nueva, borra los volúmenes (make down; docker volume rm odin_pgdata "
             + "odin_originals) y arranca otra vez. Si ya tiene datos, vuelve a poner la clave anterior o cámbiala en "
-            + "PostgreSQL (README, «Claves de la base de datos»).";
+            + "PostgreSQL (docs/operacion.md, «Claves de la base de datos»).";
 
     @Override
     protected FailureAnalysis analyze(Throwable rootFailure, SQLException cause) {
