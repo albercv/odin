@@ -1,0 +1,35 @@
+name: Bug / Fallo
+description: Something does not work · Algo no funciona
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use only fictitious data. Never attach real documents, personal data, `deploy/.env` or keys (`odin_...`).
+        Usa solo datos ficticios. No adjuntes nunca documentos reales, datos personales, `deploy/.env` ni claves (`odin_...`).
+  - type: textarea
+    attributes:
+      label: What happened? · ¿Qué ha pasado?
+      description: What you did, what you expected and what you got. · Qué hiciste, qué esperabas y qué ocurrió.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce · Pasos para reproducirlo
+      placeholder: |
+        1. make try
+        2. ...
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version, OS and Docker · Versión, sistema y Docker
+      description: Commit (`git rev-parse --short HEAD`), operating system and `docker --version`. · Commit, sistema operativo y versión de Docker.
+      placeholder: d617919a, macOS 15.1, Docker 29.0
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Logs · Registro
+      description: For example `docker compose -p odin-try logs --tail 50 api`. Remove personal data and keys first. · Quita antes datos personales y claves.
+      render: text

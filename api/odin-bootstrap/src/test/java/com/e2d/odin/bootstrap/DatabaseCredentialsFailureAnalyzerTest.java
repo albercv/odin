@@ -16,7 +16,8 @@ class DatabaseCredentialsFailureAnalyzerTest {
 
         assertThat(analysis).isNotNull();
         assertThat(analysis.getDescription()).isEqualTo("PostgreSQL rechaza la clave del usuario de la base de datos.");
-        assertThat(analysis.getAction()).contains("docker volume rm odin_pgdata odin_originals");
+        assertThat(analysis.getAction()).contains("docker volume rm odin_pgdata odin_originals")
+                .contains("(docs/operacion.md, «Claves de la base de datos»)");
     }
 
     @Test
