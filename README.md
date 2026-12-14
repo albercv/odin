@@ -24,21 +24,41 @@
 
 ## What the AI receives
 
-A real `searchKnowledge` result from the fictitious data (ids and dates removed):
+Two real `searchKnowledge` responses from the fictitious data, one search each with `limit: 1`. Only ids and dates are removed.
+
+`queries: ["avería del ascensor"]` finds a page of an original document:
 
 ```json
 {
   "hits": [
     {
       "sourceType": "ORIGINAL_DOCUMENT",
-      "title": "Contrato ascensor",
+      "title": "Anexo 1 contrato ascensor",
       "pageNumber": 1,
-      "projectName": "Avenida del Puerto 3",
-      "excerpt": "I. Que la Comunidad es titular de un ascensor electromecánico instalado en el edificio, con paradas en la planta baja y en las seis plantas de viviendas"
-    },
+      "paginated": false,
+      "caseDocument": false,
+      "projectName": "Calle Abeto 16",
+      "authorName": "Administración de prueba",
+      "superseded": false,
+      "replacement": null,
+      "excerpt": "Página 1 ===\nANEXO Nº 1 AL CONTRATO DE MANTENIMIENTO DE ASCENSOR\n\nEn Puerto Albar, a 20 de febrero de 2025.\n\nREUNIDOS\n\nDe una parte, la Comunidad de Propietarios Calle Abeto 16, de Puerto Albar, representada",
+      "versions": [],
+      "corrections": [],
+      "incomplete": false
+    }
+  ]
+}
+```
+
+`queries: ["puerta del garaje"]` finds a knowledge card, marked as drafted with AI:
+
+```json
+{
+  "hits": [
     {
       "sourceType": "KNOWLEDGE_CARD",
       "title": "Aviso de vecino",
+      "authorName": "Javier Bermúdez Lara",
       "projectName": "Calle Pino 26",
       "excerpt": "inquilina del 1º A comunicó que la puerta del garaje hace un ruido metálico al abrir. Se anotó en el parte de la semana",
       "origin": "Ficha aportada por Javier Bermúdez Lara, redactada con IA",
@@ -50,7 +70,7 @@ A real `searchKnowledge` result from the fictitious data (ids and dates removed)
 
 ## Try it
 
-You need Docker with Compose, Python 3, `make` and `git`. Read the [license](#license) first.
+You need Docker with Compose, Python 3.9 or later, `make` and `git`. Read the [license](#license) first.
 
 ```sh
 git clone https://github.com/albercv/odin.git && cd odin && make try

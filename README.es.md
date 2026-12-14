@@ -24,21 +24,41 @@
 
 ## Qué recibe la IA
 
-Un resultado real de `searchKnowledge` con los datos ficticios (sin identificadores ni fechas):
+Dos respuestas reales de `searchKnowledge` con los datos ficticios, una búsqueda cada una con `limit: 1`. Solo se han quitado los identificadores y las fechas.
+
+`queries: ["avería del ascensor"]` encuentra una página de un documento original:
 
 ```json
 {
   "hits": [
     {
       "sourceType": "ORIGINAL_DOCUMENT",
-      "title": "Contrato ascensor",
+      "title": "Anexo 1 contrato ascensor",
       "pageNumber": 1,
-      "projectName": "Avenida del Puerto 3",
-      "excerpt": "I. Que la Comunidad es titular de un ascensor electromecánico instalado en el edificio, con paradas en la planta baja y en las seis plantas de viviendas"
-    },
+      "paginated": false,
+      "caseDocument": false,
+      "projectName": "Calle Abeto 16",
+      "authorName": "Administración de prueba",
+      "superseded": false,
+      "replacement": null,
+      "excerpt": "Página 1 ===\nANEXO Nº 1 AL CONTRATO DE MANTENIMIENTO DE ASCENSOR\n\nEn Puerto Albar, a 20 de febrero de 2025.\n\nREUNIDOS\n\nDe una parte, la Comunidad de Propietarios Calle Abeto 16, de Puerto Albar, representada",
+      "versions": [],
+      "corrections": [],
+      "incomplete": false
+    }
+  ]
+}
+```
+
+`queries: ["puerta del garaje"]` encuentra una ficha de conocimiento, marcada como redactada con IA:
+
+```json
+{
+  "hits": [
     {
       "sourceType": "KNOWLEDGE_CARD",
       "title": "Aviso de vecino",
+      "authorName": "Javier Bermúdez Lara",
       "projectName": "Calle Pino 26",
       "excerpt": "inquilina del 1º A comunicó que la puerta del garaje hace un ruido metálico al abrir. Se anotó en el parte de la semana",
       "origin": "Ficha aportada por Javier Bermúdez Lara, redactada con IA",
@@ -50,7 +70,7 @@ Un resultado real de `searchKnowledge` con los datos ficticios (sin identificado
 
 ## Pruébalo
 
-Necesitas Docker con Compose, Python 3, `make` y `git`. Lee antes la [licencia](#licencia).
+Necesitas Docker con Compose, Python 3.9 o posterior, `make` y `git`. Lee antes la [licencia](#licencia).
 
 ```sh
 git clone https://github.com/albercv/odin.git && cd odin && make try
