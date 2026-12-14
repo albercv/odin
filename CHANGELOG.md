@@ -17,7 +17,8 @@ All notable changes, newest first.
 
 **Trying it out and contributing**
 - `make try` starts Odín with fictitious data in its own stack (`odin-try`, ports 181xx), and `make try-down` removes it.
-- Issue templates and a security policy, in English and Spanish.
+- Issue templates, a security policy and a contributing guide, in English and Spanish.
+- README in English and Spanish with a demo GIF; the operations content moves to `docs/operacion.md`.
 
 ## v0.1.0 — 2026-12-01
 

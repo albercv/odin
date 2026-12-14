@@ -17,7 +17,8 @@ Los cambios importantes, del más reciente al más antiguo.
 
 **Probarlo y contribuir**
 - `make try` arranca Odín con datos ficticios en una pila propia (`odin-try`, puertos 181xx), y `make try-down` la quita.
-- Plantillas de incidencias y política de seguridad, en inglés y en español.
+- Plantillas de incidencias, política de seguridad y guía para contribuir, en inglés y en español.
+- README en inglés y en español con un GIF de demostración; lo operativo pasa a `docs/operacion.md`.
 
 ## v0.1.0 — 2026-12-01
 
