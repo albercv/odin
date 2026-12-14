@@ -1,4 +1,4 @@
-.PHONY: check-api check-mcp check-panel check-instalacion archivo-ficticio instalacion-desplegar instalacion-actualizar instalacion-anadir-proyecto setup test check up down demo answer-battery tagger-model tagging-battery project-proposer-battery datos-prueba-cargar datos-prueba-recuento primera-carga instalacion-reiniciar instalacion-restaurar mcp-claude-desktop lector-arranque-instalar lector-arranque-quitar lector-arranque-estado
+.PHONY: check-api check-mcp check-panel check-instalacion archivo-ficticio instalacion-desplegar instalacion-actualizar instalacion-anadir-proyecto setup test check up down try try-down demo answer-battery tagger-model tagging-battery project-proposer-battery datos-prueba-cargar datos-prueba-recuento primera-carga instalacion-reiniciar instalacion-restaurar mcp-claude-desktop lector-arranque-instalar lector-arranque-quitar lector-arranque-estado
 
 setup:
 	cd api && mvn -q dependency:go-offline
@@ -37,6 +37,13 @@ up:
 
 down:
 	$(COMPOSE) down
+
+# Prueba local con datos ficticios en una pila aparte (odin-try, puertos 181xx): no toca ninguna instalación.
+try: archivo-ficticio
+	@python3 deploy/instalacion/try_local.py
+
+try-down:
+	@python3 deploy/instalacion/try_local.py down
 
 demo:
 	@deploy/demo/run-demo.sh
