@@ -105,7 +105,7 @@ The documentation is in Spanish:
 
 ## Issues and security
 
-Report bugs and ideas with the [issue templates](https://github.com/albercv/odin/issues/new/choose), using fictitious data only. Do not report vulnerabilities in public: see [SECURITY.md](SECURITY.md).
+Report bugs and ideas with the [issue templates](https://github.com/albercv/odin/issues/new/choose), using fictitious data only. Do not report vulnerabilities in public: see [SECURITY.md](SECURITY.md). How to help, and why outside pull requests need an agreement: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

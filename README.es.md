@@ -103,7 +103,7 @@ Cada pull request y cada push a `develop` y `main` pasa en GitHub Actions las mi
 
 ## Incidencias y seguridad
 
-Comunica fallos e ideas con las [plantillas de incidencias](https://github.com/albercv/odin/issues/new/choose), solo con datos ficticios. Las vulnerabilidades no se comunican en público: mira [SECURITY.md](SECURITY.md).
+Comunica fallos e ideas con las [plantillas de incidencias](https://github.com/albercv/odin/issues/new/choose), solo con datos ficticios. Las vulnerabilidades no se comunican en público: mira [SECURITY.md](SECURITY.md). Cómo ayudar, y por qué los pull requests de fuera necesitan un acuerdo: [CONTRIBUTING.es.md](CONTRIBUTING.es.md).
 
 ## Licencia
 
