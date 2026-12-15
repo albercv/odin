@@ -31,7 +31,7 @@ odin:
   link-ttl: ${ODIN_LINK_TTL:PT15M}
   oauth:
     issuer: ${ODIN_OAUTH_ISSUER:}
-    redirect-uris: ${ODIN_OAUTH_REDIRECT_URIS:https://claude.ai/api/mcp/auth_callback}
+    redirect-uris: ${ODIN_OAUTH_REDIRECT_URIS:https://claude.ai/api/mcp/auth_callback,https://chatgpt.com/connector_platform_oauth_redirect}
     access-ttl: ${ODIN_OAUTH_ACCESS_TTL:PT1H}
     refresh-ttl: ${ODIN_OAUTH_REFRESH_TTL:P30D}
   mcp-internal-token: ${ODIN_MCP_INTERNAL_TOKEN:}

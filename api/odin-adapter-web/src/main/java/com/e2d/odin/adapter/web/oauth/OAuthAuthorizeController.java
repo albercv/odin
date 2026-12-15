@@ -13,6 +13,7 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -82,6 +83,9 @@ public class OAuthAuthorizeController {
         try {
             authorize.checkRedirect(params.toRequest());
         } catch (OAuthError e) {
+            if (!settings.allowsRedirect(params.redirectUri())) {
+                RejectedRedirects.log("autorización", Collections.singletonList(params.redirectUri()), settings);
+            }
             return Optional.of(AuthorizePage.invalid());
         }
         try {

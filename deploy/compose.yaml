@@ -50,7 +50,7 @@ services:
       ODIN_TAGGER_NUM_THREAD: ${ODIN_TAGGER_NUM_THREAD:-}
       ODIN_TIMEZONE: ${ODIN_TIMEZONE:-Europe/Madrid}
       ODIN_OAUTH_ISSUER: ${ODIN_OAUTH_ISSUER:-}
-      ODIN_OAUTH_REDIRECT_URIS: ${ODIN_OAUTH_REDIRECT_URIS:-https://claude.ai/api/mcp/auth_callback}
+      ODIN_OAUTH_REDIRECT_URIS: ${ODIN_OAUTH_REDIRECT_URIS:-https://claude.ai/api/mcp/auth_callback,https://chatgpt.com/connector_platform_oauth_redirect}
       ODIN_MCP_INTERNAL_TOKEN: ${ODIN_MCP_INTERNAL_TOKEN:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
